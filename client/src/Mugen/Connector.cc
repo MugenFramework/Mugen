@@ -5,15 +5,29 @@
 #include <QCryptographicHash>
 #include <QMap>
 #include <QBuffer>
+#include <exception>
+
+namespace {
+constexpr int kHeartbeatIntervalMs = 30 * 60 * 1000; // 30 minutes
+}
 
 Connector::Connector( Util::ConnectionInfo* ConnectionInfo )
 {
     Teamserver   = ConnectionInfo;
     Socket       = new QWebSocket();
+    Packager     = new MugenSpace::Packager;
+    Packager->setTeamserver( Teamserver->Name );
+    Heartbeat    = new QTimer( this );
+
     auto Server  = "wss://" + Teamserver->Host + ":" + this->Teamserver->Port + "/mugen/";
     auto SslConf = Socket->sslConfiguration();
 
     Socket->setSslConfiguration( SslConf );
+
+    QObject::connect( Heartbeat, &QTimer::timeout, this, [this]() {
+        if ( Socket && Socket->state() == QAbstractSocket::ConnectedState )
+            Socket->ping( QByteArray( "mugen" ) );
+    } );
 
     QObject::connect( Socket, QOverload<const QList<QSslError>&>::of( &QWebSocket::sslErrors ),
                       this, [&]( const QList<QSslError>& errors ) {
@@ -31,44 +45,36 @@ Connector::Connector( Util::ConnectionInfo* ConnectionInfo )
         Socket->ignoreSslErrors();
     } );
 
-    QObject::connect( Socket, &QWebSocket::binaryMessageReceived, this, [&]( const QByteArray& Message )
-    {
-        auto Package = MugenSpace::Packager::DecodePackage( Message );
-
-        if ( Package != nullptr )
-        {
-            if ( ! Packager )
-                return;
-
-            Packager->DispatchPackage( Package );
-
-            return;
-        }
-
-        spdlog::critical( "Got Invalid json" );
+    QObject::connect( Socket, &QWebSocket::binaryMessageReceived, this, [this]( const QByteArray& Message ) {
+        handleBinaryMessage( Message );
     } );
 
-    QObject::connect( Socket, &QWebSocket::connected, this, [&]()
-    {
-        if ( MugenX::Teamserver.TLSFingerprint.isEmpty() ) {
-            auto cert = Socket->sslConfiguration().peerCertificate();
-            if ( !cert.isNull() ) {
-                auto raw = cert.digest( QCryptographicHash::Sha256 );
-                QStringList parts;
-                for ( auto b : raw )
-                    parts << QString( "%1" ).arg( static_cast<quint8>( b ), 2, 16, QChar( '0' ) ).toUpper();
-                MugenX::Teamserver.TLSFingerprint = parts.join( ":" );
+    QObject::connect( Socket, &QWebSocket::connected, this, [this]() {
+        try {
+            if ( MugenX::Teamserver.TLSFingerprint.isEmpty() ) {
+                auto cert = Socket->sslConfiguration().peerCertificate();
+                if ( !cert.isNull() ) {
+                    auto raw = cert.digest( QCryptographicHash::Sha256 );
+                    QStringList parts;
+                    for ( auto b : raw )
+                        parts << QString( "%1" ).arg( static_cast<quint8>( b ), 2, 16, QChar( '0' ) ).toUpper();
+                    MugenX::Teamserver.TLSFingerprint = parts.join( ":" );
+                }
             }
+
+            startHeartbeat();
+            SendLogin();
+        } catch ( const std::exception& ex ) {
+            spdlog::error( "WebSocket connected handler: {}", ex.what() );
+        } catch ( ... ) {
+            spdlog::error( "WebSocket connected handler: unknown exception" );
         }
-
-        this->Packager = new MugenSpace::Packager;
-        this->Packager->setTeamserver( this->Teamserver->Name );
-
-        SendLogin();
     } );
 
-    QObject::connect( Socket, &QWebSocket::disconnected, this, [&]()
-    {
+    QObject::connect( Socket, &QWebSocket::disconnected, this, [this]() {
+        if ( Heartbeat )
+            Heartbeat->stop();
+
         MessageBox( "Teamserver error", Socket->errorString(), QMessageBox::Critical );
 
         Socket->close();
@@ -79,10 +85,47 @@ Connector::Connector( Util::ConnectionInfo* ConnectionInfo )
     Socket->open( QUrl( Server ) );
 }
 
+void Connector::handleBinaryMessage( const QByteArray& Message )
+{
+    try {
+        auto Package = MugenSpace::Packager::DecodePackage( Message );
+
+        if ( Package == nullptr ) {
+            spdlog::warn( "Ignored invalid teamserver package ({} bytes)", Message.size() );
+            return;
+        }
+
+        if ( !Packager ) {
+            delete Package;
+            spdlog::warn( "Dropping package: packager not initialized" );
+            return;
+        }
+
+        Packager->DispatchPackage( Package );
+        delete Package;
+    } catch ( const std::exception& ex ) {
+        spdlog::error( "WebSocket dispatch: {}", ex.what() );
+    } catch ( ... ) {
+        spdlog::error( "WebSocket dispatch: unknown exception" );
+    }
+}
+
+void Connector::startHeartbeat()
+{
+    if ( !Heartbeat )
+        return;
+
+    Heartbeat->setInterval( kHeartbeatIntervalMs );
+    if ( !Heartbeat->isActive() )
+        Heartbeat->start();
+}
+
 bool Connector::Disconnect()
 {
     if ( this->Socket != nullptr )
     {
+        if ( Heartbeat )
+            Heartbeat->stop();
         this->Socket->disconnect();
         return true;
     }
@@ -92,6 +135,9 @@ bool Connector::Disconnect()
 
 Connector::~Connector() noexcept
 {
+    if ( Heartbeat )
+        Heartbeat->stop();
+    delete Packager;
     delete this->Socket;
 }
 
@@ -118,5 +164,10 @@ void Connector::SendLogin()
 
 void Connector::SendPackage( Util::Packager::PPackage Package )
 {
+    if ( !Packager || !Socket || Socket->state() != QAbstractSocket::ConnectedState ) {
+        spdlog::warn( "SendPackage skipped: not connected" );
+        return;
+    }
+
     Socket->sendBinaryMessage( Packager->EncodePackage( *Package ).toJson( QJsonDocument::Compact ) );
 }

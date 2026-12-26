@@ -140,7 +140,7 @@ class MugenSpace::Packager
 private:
     QString TeamserverName;
 public:
-    static Util::Packager::PPackage DecodePackage(const QString& Package );
+    static Util::Packager::PPackage DecodePackage( const QByteArray& Package );
     QJsonDocument EncodePackage( Util::Packager::Package Package );
 
     bool DispatchPackage( Util::Packager::PPackage Package );
