@@ -171,12 +171,18 @@ Branch: `develop/v0.3/the-girl-downstairs`
 
 ### Tier A - target v0.3.0
 
-**Client stability** (branch `fix/client-websocket-stability`)
+**Client stability** (merged PR #62; keepalive interval PR `fix/client-websocket-keepalive-interval`)
 
-- [ ] **WebSocket heartbeat** - 30-minute WebSocket ping
-- [ ] **Packager ready before dispatch** - `Packager` constructed before `Socket->open()`
-- [ ] **DecodePackage lifecycle** - caller frees packages after `DispatchPackage`; invalid JSON does not leak
-- [ ] **Exception boundaries** - `connected` and binary dispatch wrapped; invalid frames logged, not fatal
+- [x] **WebSocket keepalive** - Qt `ping` every 45s (proxy-safe; was 30 min in first pass)
+- [x] **Packager ready before dispatch** - `Packager` constructed before `Socket->open()`
+- [x] **DecodePackage lifecycle** - caller frees packages after `DispatchPackage`; invalid JSON does not leak
+- [x] **Exception boundaries** - `connected` and binary dispatch wrapped; invalid frames logged, not fatal
+
+**Teamserver operator websocket** (branch `fix/teamserver-websocket-keepalive`)
+
+- [ ] **Ping / read deadline** - refresh idle deadline on client WebSocket ping (`ws_operator.go`)
+- [ ] **Invalid package handling** - drop bad JSON without tearing down the session loop
+- [ ] **Dispatch panic barrier** - `recover` around `DispatchEvent` so one handler bug does not kill the reader goroutine
 
 **Operator / teamserver security**
 
