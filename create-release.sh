@@ -6,11 +6,11 @@ set -euo pipefail
 
 TAG="My-Dress-Up-Darling-v0.2.0"
 TITLE="My Dress-Up Darling - v0.2.0"
-TARGET="develop/v0.2/my-dress-up-darling"
+TARGET="main"
 ZIP="Mugen-v0.2.0.zip"
 
 git checkout "$TARGET"
-git pull https://github.com/MugenFramework/Mugen.git "$TARGET"
+git -c credential.helper='!gh auth git-credential' pull https://github.com/MugenFramework/Mugen.git "$TARGET"
 
 git archive --format=zip --prefix=Mugen/ -o "/tmp/${ZIP}" HEAD
 
