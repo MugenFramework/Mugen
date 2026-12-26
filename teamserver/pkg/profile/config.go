@@ -73,8 +73,9 @@ type ListenerHTTP struct {
 	Methode  string `yaotl:"Method,optional"`
 
 	/* optional fields */
-	UserAgent string   `yaotl:"UserAgent,optional"`
-	Headers   []string `yaotl:"Headers,optional"`
+	UserAgent  string   `yaotl:"UserAgent,optional"`
+	HostHeader string   `yaotl:"HostHeader,optional"` // domain fronting: Host sent on the wire (e.g. CDN hostname)
+	Headers    []string `yaotl:"Headers,optional"`
 	Uris      []string `yaotl:"Uris,optional"`
 	Secure    bool     `yaotl:"Secure,optional"`
 

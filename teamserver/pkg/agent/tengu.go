@@ -188,6 +188,56 @@ func (a *Agent) TenguTeamserverTaskPrepare(Command string, TaskIDStr string, Con
 			Data:        []interface{}{cmd},
 		}
 
+	case "pty":
+		if len(parts) < 2 {
+			Console(a.NameID, map[string]string{"Type": "Error", "Message": "Usage: pty start [cmd] | pty send <input> | pty stop"})
+			return nil
+		}
+		switch strings.ToLower(parts[1]) {
+		case "start":
+			cmd := "/bin/sh"
+			if len(parts) >= 3 {
+				cmd = strings.Join(parts[2:], " ")
+			}
+			Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to pty start: " + cmd})
+			job = &Job{
+				Command:     TENGU_PTY_START,
+				RequestID:   reqID,
+				TaskID:      TaskIDStr,
+				CommandLine: Command,
+				Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
+				Data:        []interface{}{cmd},
+			}
+		case "send":
+			if len(parts) < 3 {
+				Console(a.NameID, map[string]string{"Type": "Error", "Message": "Usage: pty send <input>"})
+				return nil
+			}
+			input := strings.Join(parts[2:], " ")
+			Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to pty send"})
+			job = &Job{
+				Command:     TENGU_PTY_SEND,
+				RequestID:   reqID,
+				TaskID:      TaskIDStr,
+				CommandLine: Command,
+				Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
+				Data:        []interface{}{input},
+			}
+		case "stop":
+			Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to pty stop"})
+			job = &Job{
+				Command:     TENGU_PTY_STOP,
+				RequestID:   reqID,
+				TaskID:      TaskIDStr,
+				CommandLine: Command,
+				Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
+				Data:        []interface{}{},
+			}
+		default:
+			Console(a.NameID, map[string]string{"Type": "Error", "Message": "Usage: pty start [cmd] | pty send <input> | pty stop"})
+			return nil
+		}
+
 	case "sleep":
 		if len(parts) < 2 {
 			Console(a.NameID, map[string]string{"Type": "Error", "Message": "Usage: sleep <seconds> [jitter%]"})
@@ -843,6 +893,19 @@ func (a *Agent) TenguTeamserverTaskPrepare(Command string, TaskIDStr string, Con
 			Console(a.NameID, map[string]string{"Type": "Error", "Message": "Usage: pivot tcp <listen <port>|disconnect <child_id>>"})
 			return nil
 		}
+
+	case "ssh-jump", "jump":
+		if parts[0] == "jump" {
+			if len(parts) < 2 || parts[1] != "ssh" {
+				Console(a.NameID, map[string]string{
+					"Type":    "Error",
+					"Message": "Usage: jump ssh [-i key] [-a] [-p tengu.elf] user@host",
+				})
+				return nil
+			}
+			return a.tenguSshJump(append([]string{"ssh-jump"}, parts[2:]...), reqID, TaskIDStr, Command, Console)
+		}
+		return a.tenguSshJump(parts, reqID, TaskIDStr, Command, Console)
 
 	case "socks5":
 		if len(parts) < 2 || (parts[1] != "start" && parts[1] != "stop") {

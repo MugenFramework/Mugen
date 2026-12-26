@@ -1,11 +1,15 @@
 #include <Demon.h>
 #include <core/Runtime.h>
 #include <core/MiniStd.h>
+#include <core/CrystalPalace.h>
 
 
 BOOL RtAdvapi32(
     VOID
 ) {
+#ifdef DEMON_CRYSTAL_PALACE_COMPAT
+    return RtAdvapi32CrystalPalace();
+#endif
     CHAR ModuleName[ 13 ] = { 0 };
 
     ModuleName[ 0  ] = HideChar('A');
@@ -68,6 +72,9 @@ BOOL RtAdvapi32(
 BOOL RtMscoree(
     VOID
 ) {
+#ifdef DEMON_CRYSTAL_PALACE_COMPAT
+    return RtMscoreeCrystalPalace();
+#endif
     CHAR ModuleName[ 12 ] = { 0 };
 
     if ( Instance->Win32.CLRCreateInstance )
@@ -103,6 +110,9 @@ BOOL RtMscoree(
 BOOL RtOleaut32(
     VOID
 ) {
+#ifdef DEMON_CRYSTAL_PALACE_COMPAT
+    return RtOleaut32CrystalPalace();
+#endif
     CHAR ModuleName[ 13 ] = { 0 };
 
     ModuleName[ 3  ] = HideChar('A');
@@ -349,6 +359,9 @@ BOOL RtNetApi32(
 BOOL RtWs2_32(
     VOID
 ) {
+#ifdef DEMON_CRYSTAL_PALACE_COMPAT
+    return RtWs2_32CrystalPalace();
+#endif
     CHAR ModuleName[ 11 ] = { 0 };
 
     ModuleName[ 0  ] = HideChar('W');
@@ -433,6 +446,9 @@ BOOL RtSspicli(
 BOOL RtAmsi(
     VOID
 ) {
+#ifdef DEMON_CRYSTAL_PALACE_COMPAT
+    return RtAmsiCrystalPalace();
+#endif
     CHAR ModuleName[ 9 ] = { 0 };
 
     ModuleName[ 3 ] = HideChar('I');
@@ -463,6 +479,9 @@ BOOL RtAmsi(
 BOOL RtWinHttp(
     VOID
 ) {
+#ifdef DEMON_CRYSTAL_PALACE_COMPAT
+    return RtWinHttpCrystalPalace();
+#endif
     CHAR ModuleName[ 12 ] = { 0 };
 
     ModuleName[ 0  ] = HideChar('W');

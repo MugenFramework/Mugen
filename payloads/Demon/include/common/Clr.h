@@ -671,6 +671,8 @@ typedef struct _DOTNET_ARGS
     /* Handles */
     HANDLE Pipe;
     HANDLE File;
+    HANDLE SacrificialProcess;
+    DWORD  SacrificialPid;
     HANDLE StdOut;
     HANDLE Thread;
     HANDLE Event;

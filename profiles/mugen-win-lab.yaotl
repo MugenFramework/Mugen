@@ -1,0 +1,43 @@
+# VirtualBox NAT lab: guest reaches host C2 at 10.0.2.2 (plain HTTP for simpler TLS).
+Teamserver {
+    Host = "0.0.0.0"
+    Port = 40057
+
+    Build {
+        Compiler64 = "data/x86_64-w64-mingw32-cross/bin/x86_64-w64-mingw32-gcc"
+        Compiler86 = "data/i686-w64-mingw32-cross/bin/i686-w64-mingw32-gcc"
+        Nasm       = "/usr/bin/nasm"
+    }
+}
+
+Operators {
+    user "lab" {
+        Password = "lab"
+    }
+}
+
+Listeners {
+    Http {
+        Name         = "lab-http"
+        Hosts        = ["10.0.2.2"]
+        HostBind     = "0.0.0.0"
+        HostRotation = "random"
+        PortBind     = 18080
+        PortConn     = 18080
+        Secure       = false
+        Uris         = ["/api/beacon"]
+        UserAgent    = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+    }
+}
+
+Demon {
+    Sleep  = 2
+    Jitter = 15
+
+    TrustXForwardedFor = false
+
+    Injection {
+        Spawn64 = "C:\\Windows\\System32\\notepad.exe"
+        Spawn32 = "C:\\Windows\\SysWOW64\\notepad.exe"
+    }
+}

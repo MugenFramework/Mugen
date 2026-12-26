@@ -1,0 +1,23 @@
+name: Teamserver tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+      - "develop/**"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.21"
+          cache-dependency-path: teamserver/go.sum
+
+      - name: go test (excluding vendored yaotl fork)
+        run: make ts-test

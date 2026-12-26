@@ -145,51 +145,135 @@ static size_t scan_host(uint32_t ip_net, const uint16_t* ports, int nports,
     return out_pos;
 }
 
-void cmd_portscan(uint32_t req_id, const char* target, const char* ports_str, int timeout_ms) {
-    if (!target || !ports_str) return;
-    if (timeout_ms <= 0 || timeout_ms > 10000) timeout_ms = 800;
+char* portscan_run(const char* target, const char* ports_str, int timeout_ms, int* is_error)
+{
+    if ( is_error )
+        *is_error = 0;
+    if ( !target || !ports_str )
+        return NULL;
+    if ( timeout_ms <= 0 || timeout_ms > 10000 )
+        timeout_ms = 800;
 
     uint16_t* ports = malloc(65535 * sizeof(uint16_t));
     uint32_t* ips   = malloc(65536 * sizeof(uint32_t));
     char*     out   = calloc(1, OUT_MAX);
-    if (!ports || !ips || !out) {
-        free(ports); free(ips); free(out);
-        return;
+    if ( !ports || !ips || !out ) {
+        free(ports);
+        free(ips);
+        free(out);
+        return NULL;
     }
 
     int nports = parse_ports(ports_str, ports, 65535);
-    if (nports == 0) {
-        const char* err = "portscan: no valid ports (use: 22,80 or 1-1024)";
-        Buf* p = build_output_packet(req_id, COMMAND_ERROR, err);
-        g_c2_post(p->data, p->size, NULL, NULL);
-        buf_free(p);
-        free(ports); free(ips); free(out);
-        return;
+    if ( nports == 0 ) {
+        free(ports);
+        free(ips);
+        free(out);
+        if ( is_error )
+            *is_error = 1;
+        return strdup("portscan: no valid ports (use: 22,80 or 1-1024)");
     }
 
     int nips = parse_targets(target, ips, 65536);
-    if (nips == 0) {
-        const char* err = "portscan: invalid target (use IP or CIDR: 10.0.0.0/24)";
-        Buf* p = build_output_packet(req_id, COMMAND_ERROR, err);
-        g_c2_post(p->data, p->size, NULL, NULL);
-        buf_free(p);
-        free(ports); free(ips); free(out);
-        return;
+    if ( nips == 0 ) {
+        free(ports);
+        free(ips);
+        free(out);
+        if ( is_error )
+            *is_error = 1;
+        return strdup("portscan: invalid target (use IP or CIDR: 10.0.0.0/24)");
     }
 
     size_t pos = 0;
     pos += snprintf(out, OUT_MAX, "Scanning %d host(s) x %d port(s) | timeout %dms\n\n",
                     nips, nports, timeout_ms);
 
-    for (int i = 0; i < nips && pos < OUT_MAX - 512; i++)
+    for ( int i = 0; i < nips && pos < OUT_MAX - 512; i++ )
         pos = scan_host(ips[i], ports, nports, timeout_ms, out, pos, OUT_MAX - 1);
 
-    if (pos == (size_t)snprintf(NULL, 0, "Scanning %d host(s) x %d port(s) | timeout %dms\n\n",
-                                nips, nports, timeout_ms))
+    if ( pos == (size_t)snprintf(NULL, 0, "Scanning %d host(s) x %d port(s) | timeout %dms\n\n",
+                                 nips, nports, timeout_ms) )
         snprintf(out + pos, OUT_MAX - pos, "(no open ports found)\n");
 
-    Buf* pkt = build_output_packet(req_id, COMMAND_OUTPUT, out);
-    free(ports); free(ips); free(out);
-    g_c2_post(pkt->data, pkt->size, NULL, NULL);
-    buf_free(pkt);
+    free(ports);
+    free(ips);
+    return out;
+}
+
+typedef struct {
+    char* target;
+    char* ports_str;
+    int   timeout_ms;
+} PortscanForkArgs;
+
+void cmd_portscan(uint32_t req_id, const char* target, const char* ports_str, int timeout_ms)
+{
+    if ( async_job_active() ) {
+        async_job_reply_busy(req_id);
+        return;
+    }
+
+    PortscanForkArgs* args = malloc(sizeof(*args));
+    if ( !args ) {
+        Buf* p = build_output_packet(req_id, COMMAND_ERROR, "portscan: out of memory");
+        g_c2_post(p->data, p->size, NULL, NULL);
+        buf_free(p);
+        return;
+    }
+    args->target     = strdup(target ? target : "");
+    args->ports_str  = strdup(ports_str ? ports_str : "");
+    args->timeout_ms = timeout_ms;
+    if ( !args->target || !args->ports_str ) {
+        free(args->target);
+        free(args->ports_str);
+        free(args);
+        Buf* p = build_output_packet(req_id, COMMAND_ERROR, "portscan: out of memory");
+        g_c2_post(p->data, p->size, NULL, NULL);
+        buf_free(p);
+        return;
+    }
+
+    int pipefd[2];
+    if ( pipe(pipefd) != 0 ) {
+        free(args->target);
+        free(args->ports_str);
+        free(args);
+        Buf* p = build_output_packet(req_id, COMMAND_ERROR, "portscan: pipe() failed");
+        g_c2_post(p->data, p->size, NULL, NULL);
+        buf_free(p);
+        return;
+    }
+
+    pid_t pid = fork();
+    if ( pid < 0 ) {
+        close(pipefd[0]);
+        close(pipefd[1]);
+        free(args->target);
+        free(args->ports_str);
+        free(args);
+        Buf* p = build_output_packet(req_id, COMMAND_ERROR, "portscan: fork() failed");
+        g_c2_post(p->data, p->size, NULL, NULL);
+        buf_free(p);
+        return;
+    }
+
+    if ( pid == 0 ) {
+        close(pipefd[0]);
+        int err = 0;
+        char* out = portscan_run(args->target, args->ports_str, args->timeout_ms, &err);
+        free(args->target);
+        free(args->ports_str);
+        free(args);
+        if ( !out )
+            out = strdup("portscan: failed");
+        async_job_child_send(pipefd[1], err ? 1 : 0, out);
+        free(out);
+    }
+
+    close(pipefd[1]);
+    free(args->target);
+    free(args->ports_str);
+    free(args);
+
+    async_job_start_parent(req_id, pid, pipefd[0]);
 }

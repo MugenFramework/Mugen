@@ -320,6 +320,23 @@ BOOL TokenSetSeImpersonatePriv(
  * @param Password
  * @return
  */
+static DWORD TokenIntegrityFromHandle( IN HANDLE hToken )
+{
+    DWORD   tokType = 0;
+    DWORD   integrity = 0;
+    DWORD   impLevel = 0;
+    BUFFER  userDomain = { 0 };
+
+    if ( GetTokenInfo( hToken, &tokType, &integrity, &impLevel, &userDomain ) )
+    {
+        if ( userDomain.Buffer )
+        {
+            Instance->Win32.LocalFree( userDomain.Buffer );
+        }
+    }
+    return integrity;
+}
+
 DWORD TokenAdd(
     IN HANDLE hToken,
     IN LPWSTR DomainUser,
@@ -341,6 +358,8 @@ DWORD TokenAdd(
     TokenEntry->lpUser      = User;
     TokenEntry->lpDomain    = Domain;
     TokenEntry->lpPassword  = Password;
+    TokenEntry->IntegrityLevel = TokenIntegrityFromHandle( hToken );
+    TokenEntry->Alias       = NULL;
     TokenEntry->NextToken   = NULL;
 
     if ( Instance->Tokens.Vault == NULL ) {
@@ -505,6 +524,12 @@ BOOL TokenRemove( DWORD TokenID )
             Instance->Tokens.Vault->DomainUser = NULL;
         }
 
+        if ( Instance->Tokens.Vault->Alias )
+        {
+            Instance->Win32.LocalFree( Instance->Tokens.Vault->Alias );
+            Instance->Tokens.Vault->Alias = NULL;
+        }
+
         if ( Instance->Tokens.Vault->lpUser )
         {
             MemSet( Instance->Tokens.Vault->lpUser, 0, StringLengthW( Instance->Tokens.Vault->lpUser ) * sizeof( WCHAR ) );
@@ -558,6 +583,12 @@ BOOL TokenRemove( DWORD TokenID )
                     MemSet( TokenItem->DomainUser, 0, StringLengthW( TokenItem->DomainUser ) * sizeof( WCHAR ) );
                     Instance->Win32.LocalFree( TokenItem->DomainUser );
                     TokenItem->DomainUser = NULL;
+                }
+
+                if ( TokenItem->Alias )
+                {
+                    Instance->Win32.LocalFree( TokenItem->Alias );
+                    TokenItem->Alias = NULL;
                 }
 
                 if ( TokenItem->lpUser )
@@ -702,6 +733,29 @@ VOID TokenClear(
     Instance->Tokens.Impersonate = FALSE;
     Instance->Tokens.Vault       = NULL;
     Instance->Tokens.Token       = NULL;
+}
+
+BOOL TokenVaultSetLabel( IN DWORD TokenID, IN LPWSTR Label )
+{
+    PTOKEN_LIST_DATA entry = TokenGet( TokenID );
+    if ( ! entry )
+        return FALSE;
+
+    if ( entry->Alias )
+    {
+        Instance->Win32.LocalFree( entry->Alias );
+        entry->Alias = NULL;
+    }
+
+    if ( ! Label || ! Label[ 0 ] )
+        return TRUE;
+
+    DWORD len = ( StringLengthW( Label ) + 1 ) * sizeof( WCHAR );
+  entry->Alias = Instance->Win32.LocalAlloc( LPTR, len );
+    if ( ! entry->Alias )
+        return FALSE;
+    MemCopy( entry->Alias, Label, len );
+    return TRUE;
 }
 
 BOOL TokenImpersonate(

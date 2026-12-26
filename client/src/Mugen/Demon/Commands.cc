@@ -442,11 +442,25 @@ std::vector<DemonCommands::Command_t> DemonCommands::DemonCommandList = {
                     .Example        = "1",
                 },
                 {
+                    .CommandString  = "label",
+                    .Description    = "assign an operator label to a vault token",
+                    .Behavior       = BEHAVIOR_API_ONLY,
+                    .Usage          = "[vault id] [name]",
+                    .Example        = "0 dc01-admin",
+                },
+                {
                     .CommandString  = "clear",
                     .Description    = "removes every stolen token from the token vault",
                     .Behavior       = BEHAVIOR_API_ONLY,
                 },
             },
+        },
+        {
+            .CommandString  = "execute-assembly",
+            .Description    = "run a .NET assembly (CLR + named pipe); --fork loads in sacrificial process via DotnetHost.dll",
+            .Behavior       = BEHAVIOR_API_ONLY,
+            .Usage          = "[--fork] <path> [args]",
+            .Example        = R"(--fork C:\\Tools\\Seatbelt.exe -group=all)",
         },
         {
             .CommandString  = "dotnet",

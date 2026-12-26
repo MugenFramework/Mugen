@@ -1,0 +1,1 @@
+cmd.exe /c "net user User XayahLab!123 && net use X: \\vboxsvr\xayah /persistent:no && X:\testloader.exe X:\MugenDemon.x64.bin"

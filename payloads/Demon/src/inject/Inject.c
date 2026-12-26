@@ -218,7 +218,7 @@ DWORD DllInjectReflective( HANDLE hTargetProcess, LPVOID DllLdr, DWORD DllLdrSiz
         FullDll     = DllBuffer;
         FullDllSize = DllLength;
     } else {
-        PUTS( "The DLL does not have a Reflective Loader defined, using KaynLdr" );
+        PUTS( "The DLL does not have a Reflective Loader export; prepend DllLdr / mugen-inject stub" );
         HasRDll     = FALSE;
         FullDll     = Instance->Win32.LocalAlloc( LPTR, DllLdrSize + DllLength );
         FullDllSize = DllLdrSize + DllLength;
@@ -344,6 +344,12 @@ DWORD DllSpawnReflective( LPVOID DllLdr, DWORD DllLdrSize, LPVOID DllBuffer, DWO
             ProcessTerminate( ProcessInfo.hProcess, 0 );
             SysNtClose( ProcessInfo.hProcess );
             SysNtClose( ProcessInfo.hThread );
+        }
+        else if ( ctx )
+        {
+            ctx->hProcess  = ProcessInfo.hProcess;
+            ctx->hThread   = ProcessInfo.hThread;
+            ctx->ProcessID = ProcessInfo.dwProcessId;
         }
     }
 

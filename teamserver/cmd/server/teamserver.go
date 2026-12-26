@@ -257,6 +257,7 @@ func (t *Teamserver) Start() {
 				PortBind:     strconv.Itoa(listener.PortBind),
 				PortConn:     strconv.Itoa(listener.PortConn),
 				UserAgent:    listener.UserAgent,
+				HostHeader:   listener.HostHeader,
 				Headers:      listener.Headers,
 				Uris:         listener.Uris,
 				Secure:       listener.Secure,
@@ -816,7 +817,7 @@ func (t *Teamserver) ClientAuthenticate(pk packager.Package) bool {
 		logger.Error("Not a Authenticate request")
 	}
 
-	logger.Error("Client failed to authenticate with password hash :: " + pk.Body.Info["Password"].(string))
+	logger.Error("Client failed to authenticate [User: " + pk.Head.User + "]")
 	return false
 }
 

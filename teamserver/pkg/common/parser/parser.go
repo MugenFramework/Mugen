@@ -203,5 +203,5 @@ func (p *Parser) Buffer() []byte {
 }
 
 func (p *Parser) DecryptBuffer(AESKey []byte, AESIv []byte) {
-	p.buffer = crypt.XCryptBytesAES256(p.buffer, AESKey, AESIv)
+	p.buffer = crypt.DemonSessionXCrypt(p.buffer, AESKey, AESIv)
 }

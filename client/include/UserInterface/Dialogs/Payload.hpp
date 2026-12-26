@@ -80,6 +80,7 @@ public:
 private:
     auto buildOneliner() -> QString;
     auto updateOneliner() -> void;
+    auto prefillHostHeaderFromListener() -> void;
 
 public slots:
     auto buttonGenerate() -> void;

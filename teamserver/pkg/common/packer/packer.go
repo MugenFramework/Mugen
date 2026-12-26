@@ -86,7 +86,7 @@ func (p *Packer) Build() []byte {
 
     logger.Debug("No Aes Key specified")
     if (p.AesKey != nil) || (p.AesIV != nil) {
-        p.data = crypt.XCryptBytesAES256(p.data, p.AesKey, p.AesIV)
+        p.data = crypt.DemonSessionXCrypt(p.data, p.AesKey, p.AesIV)
     }
 
     return p.data

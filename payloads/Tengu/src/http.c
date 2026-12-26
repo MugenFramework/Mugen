@@ -3,6 +3,7 @@
 #include <curl/curl.h>
 
 #include "tengu.h"
+#include "tls_profile.h"
 
 typedef struct {
     uint8_t* data;
@@ -59,8 +60,10 @@ int http_post(const char* host, int port, const char* uri, int secure,
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &rbuf);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 30L);
 
-    if (secure)
+    if (secure) {
         curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
+        tengu_curl_apply_tls_profile(curl);
+    }
 
     /* build-time proxy config; if not set, libcurl picks up HTTP_PROXY/HTTPS_PROXY env */
     if (g_config.proxy_host && *g_config.proxy_host) {

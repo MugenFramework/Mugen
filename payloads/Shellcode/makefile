@@ -5,6 +5,11 @@ CFLAGS	=  -Os -fno-asynchronous-unwind-tables -nostdlib
 CFLAGS	+= -fno-ident -fpack-struct=8 -falign-functions=1
 CFLAGS	+= -s -ffunction-sections -falign-jumps=1 -w
 CFLAGS	+= -falign-labels=1 -fPIC -Wl,-TScripts/Linker.ld
+CFLAGS	+= -Wno-incompatible-pointer-types -Wno-int-conversion
+COMMON	= ../ReflectiveLoaderKit/Common
+CFLAGS	+= -IInclude -I$(COMMON) -I../DllLdr/Include -DMUGEN_STAGE0_BUILD
+SCOMMON	= $(COMMON)/MugenMapShellcode.c $(COMMON)/MugenProtectSections.c \
+	  $(COMMON)/MugenRelocShellcode.c $(COMMON)/MugenApiResolve.c
 CFLAGS	+= -Wl,-s,--no-seh,--enable-stdcall-fixup
 
 EXECUTABLE_X64 = Bin/Shellcode.x64.exe
@@ -18,7 +23,7 @@ x64: clean
 	@ echo "[*] Compile x64 executable..."
 	
 	@ nasm -f win64 Source/Asm/x64/Asm.s -o Bin/Asm.x64.o
-	@ $(CCX64) Source/*.c Bin/Asm.x64.o -o $(EXECUTABLE_X64) $(CFLAGS) $(LFLAGS) -IInclude -masm=intel
+	@ $(CCX64) Source/Entry.c $(SCOMMON) Bin/Asm.x64.o -o $(EXECUTABLE_X64) $(CFLAGS) $(LFLAGS) -masm=intel
 
 	@ echo "[*] Extract shellcode: $(RAWBINARY_X64)"
 	@ python3 Scripts/extract.py -f $(EXECUTABLE_X64) -o $(RAWBINARY_X64)
@@ -29,7 +34,7 @@ x86: clean
 	@ echo "[*] Compile x86 executable..."
 
 	@ nasm -f win32 Source/Asm/x86/Asm.s -o Bin/Asm.x86.o
-	@ $(CCX86) Source/*.c Bin/Asm.x86.o -o $(EXECUTABLE_X86) $(CFLAGS) $(LFLAGS) -IInclude -masm=intel
+	@ $(CCX86) Source/Entry.c $(SCOMMON) Bin/Asm.x86.o -o $(EXECUTABLE_X86) $(CFLAGS) $(LFLAGS) -masm=intel
 
 	@ echo "[*] Extract shellcode: $(RAWBINARY_X86)"
 	@ python3 Scripts/extract.py -f $(EXECUTABLE_X86) -o $(RAWBINARY_X86)

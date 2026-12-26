@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <sys/types.h>
 
 // Protocol constants
 #define TENGU_MAGIC_VALUE   0x54454E47u  // "TENG"
@@ -56,6 +57,9 @@
 #define TENGU_PIVOT_TCP_LISTEN  0x330u  // TS->parent: start listening on port
 #define TENGU_PIVOT_TCP_DATA    0x331u  // bidirectional: child frame relay
 #define TENGU_PIVOT_TCP_DISCONN 0x332u  // parent->TS: child disconnected
+#define TENGU_PTY_START         0x333u
+#define TENGU_PTY_SEND          0x334u
+#define TENGU_PTY_STOP          0x335u
 
 // Config structure populated from CONFIG_BYTES at compile time.
 typedef struct {
@@ -159,6 +163,17 @@ uint8_t* parser_bytes(Parser* p, size_t* out_len);
 
 // Commands - base
 void cmd_shell(uint32_t req_id, const char* cmdstr);
+void cmd_pty_start(uint32_t req_id, const char* cmdstr);
+void cmd_pty_send(uint32_t req_id, const char* input);
+void cmd_pty_stop(uint32_t req_id);
+int  pty_session_active(void);
+int  tengu_pty_spawn(const char* cmd, pid_t* out_pid);
+int  async_job_active(void);
+void async_job_poll(void);
+void async_job_child_send(int write_fd, int exit_code, const char* text);
+int  async_job_start_parent(uint32_t req_id, pid_t pid, int pipe_read_fd);
+void async_job_reply_busy(uint32_t req_id);
+char* portscan_run(const char* target, const char* ports_str, int timeout_ms, int* is_error);
 void cmd_sleep(uint32_t req_id, int delay, int jitter);
 void cmd_exit(uint32_t req_id);
 void cmd_pwd(uint32_t req_id);

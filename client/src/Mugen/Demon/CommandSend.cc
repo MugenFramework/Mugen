@@ -138,7 +138,7 @@ auto CommandExecute::InlineExecuteGetOutput( QString TaskID, QString FunctionNam
     NewPackageCommand( this->DemonCommandInstance->Teamserver, Body );
 }
 
-auto CommandExecute::AssemblyInlineExecute( QString TaskID, QString Path, QString Args ) -> void
+auto CommandExecute::AssemblyInlineExecute( QString TaskID, QString Path, QString Args, bool ForkSacrificial ) -> void
 {
     auto Content = FileRead( Path );
     if ( Content.isEmpty() ) return;
@@ -153,6 +153,7 @@ auto CommandExecute::AssemblyInlineExecute( QString TaskID, QString Path, QStrin
 
             { "Binary",         Content.toBase64().toStdString() },
             { "Arguments",      Args.toStdString() },
+            { "Fork",           ForkSacrificial ? "true" : "false" },
         },
     };
 

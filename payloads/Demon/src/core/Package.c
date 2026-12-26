@@ -5,10 +5,7 @@
 #include <core/Transport.h>
 #include <core/TransportSmb.h>
 
-/* Import Crypto Header (enable CTR Mode) */
-#define CTR    1
-#define AES256 1
-#include <crypt/AesCrypt.h>
+#include <crypt/SessionCrypt.h>
 
 VOID Int64ToBuffer( PUCHAR Buffer, UINT64 Value )
 {
@@ -231,7 +228,6 @@ BOOL PackageTransmitNow(
     OUT    PVOID*   Response,
     OUT    PSIZE_T  Size
 ) {
-    AESCTX AesCtx  = { 0 };
     BOOL   Success = FALSE;
     UINT32 Padding = 0;
 
@@ -254,8 +250,12 @@ BOOL PackageTransmitNow(
                 Padding += 32 + 16;
             }
 
-            AesInit( &AesCtx, Instance->Config.AES.Key, Instance->Config.AES.IV );
-            AesXCryptBuffer( &AesCtx, Package->Buffer + Padding, Package->Length - Padding );
+            SessionXCryptBuffer(
+                Package->Buffer + Padding,
+                Package->Length - Padding,
+                Instance->Config.AES.Key,
+                Instance->Config.AES.IV
+            );
         }
 
         if ( TransportSend( Package->Buffer, Package->Length, Response, Size ) ) {
@@ -267,7 +267,12 @@ BOOL PackageTransmitNow(
         if ( Package->Destroy ) {
             PackageDestroy( Package ); Package = NULL;
         } else if ( Package->Encrypt ) {
-            AesXCryptBuffer( &AesCtx, Package->Buffer + Padding, Package->Length - Padding );
+            SessionXCryptBuffer(
+                Package->Buffer + Padding,
+                Package->Length - Padding,
+                Instance->Config.AES.Key,
+                Instance->Config.AES.IV
+            );
         }
     } else {
         PUTS_DONT_SEND( "Package is empty" )
@@ -334,7 +339,6 @@ BOOL PackageTransmitAll(
     OUT    PVOID*   Response,
     OUT    PSIZE_T  Size
 ) {
-    AESCTX   AesCtx  = { 0 };
     BOOL     Success = FALSE;
     UINT32   Padding = 0;
     PPACKAGE Package = NULL;
@@ -387,8 +391,12 @@ BOOL PackageTransmitAll(
     Padding = sizeof( UINT32 ) + sizeof( UINT32 ) + sizeof( UINT32 ) + sizeof( UINT32 ) + sizeof( UINT32 );
 
     // encrypt the package
-    AesInit( &AesCtx, Instance->Config.AES.Key, Instance->Config.AES.IV );
-    AesXCryptBuffer( &AesCtx, Package->Buffer + Padding, Package->Length - Padding );
+    SessionXCryptBuffer(
+        Package->Buffer + Padding,
+        Package->Length - Padding,
+        Instance->Config.AES.Key,
+        Instance->Config.AES.IV
+    );
 
     // send it
     if ( TransportSend( Package->Buffer, Package->Length, Response, Size ) ) {
@@ -398,7 +406,12 @@ BOOL PackageTransmitAll(
     }
 
     // decrypt the package
-    AesXCryptBuffer( &AesCtx, Package->Buffer + Padding, Package->Length - Padding );
+    SessionXCryptBuffer(
+        Package->Buffer + Padding,
+        Package->Length - Padding,
+        Instance->Config.AES.Key,
+        Instance->Config.AES.IV
+    );
 
     Entry = Instance->Packages;
     Prev  = NULL;

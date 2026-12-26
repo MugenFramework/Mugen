@@ -2,7 +2,7 @@
 
 #include <core/Parser.h>
 #include <core/MiniStd.h>
-#include <crypt/AesCrypt.h>
+#include <crypt/SessionCrypt.h>
 
 VOID ParserNew( PPARSER parser, PBYTE Buffer, UINT32 size )
 {
@@ -20,13 +20,10 @@ VOID ParserNew( PPARSER parser, PBYTE Buffer, UINT32 size )
 
 VOID ParserDecrypt( PPARSER parser, PBYTE Key, PBYTE IV )
 {
-    AESCTX AesCtx = { 0 };
-
     if ( parser == NULL )
         return;
 
-    AesInit( &AesCtx, Key, IV );
-    AesXCryptBuffer( &AesCtx, (PUINT8)parser->Buffer, parser->Length );
+    SessionXCryptBuffer( (PUINT8)parser->Buffer, parser->Length, Key, IV );
 }
 
 

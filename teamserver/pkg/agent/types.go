@@ -183,6 +183,8 @@ type Agent struct {
 	// Set by the teamserver to persist tunnel state across restarts.
 	TunnelSave   func(tunnelType string, bindPort int, remoteHost string, remotePort int)
 	TunnelRemove func(tunnelType string, bindPort int)
+	// ResourceGet resolves a teamserver-stored resource name to a filesystem path.
+	ResourceGet func(name string) (path string, ok bool)
 
 	/* general value. leave it... */
 	BackgroundCheck bool

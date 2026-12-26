@@ -83,6 +83,8 @@ typedef struct _TOKEN_LIST_DATA
     LPWSTR  DomainUser;
     DWORD   dwProcessID;
     SHORT   Type;
+    DWORD   IntegrityLevel;
+    LPWSTR  Alias;
 
     // Make data
     LPWSTR   lpUser;
@@ -167,6 +169,11 @@ HANDLE TokenMake(
     IN LPWSTR Password,
     IN LPWSTR Domain,
     IN DWORD LogonType
+);
+
+BOOL TokenVaultSetLabel(
+    IN DWORD  TokenID,
+    IN LPWSTR Label
 );
 
 PTOKEN_LIST_DATA TokenGet(

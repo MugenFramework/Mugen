@@ -1,0 +1,1 @@
+cmd.exe /c "net user User XayahLab!123 && net use X: \\vboxsvr\xayah /persistent:no && X:\run-mugen-lab.bat && type C:\Users\Public\mugen-lab-result.txt"

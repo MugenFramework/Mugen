@@ -13,12 +13,63 @@
 #include <Mugen/PythonApi/PyTenguClass.h>
 #include <Mugen/PythonApi/PyAgentClass.hpp>
 #include <Mugen/PythonApi/Event.h>
+#include <Mugen/Service.hpp>
 
 #include <UserInterface/Widgets/DemonInteracted.h>
 
 #include <QCompleter>
 
 using namespace MugenNamespace::Util;
+
+namespace {
+
+static void dict_set_str( PyObject* dict, const char* key, const QString& val )
+{
+    PyDict_SetItemString( dict, key, PyUnicode_FromString( val.toStdString().c_str() ) );
+}
+
+static PyObject* session_item_to_dict( const SessionItem& s )
+{
+    PyObject* d = PyDict_New();
+    if ( ! d )
+        return nullptr;
+
+    dict_set_str( d, "id", s.Name );
+    dict_set_str( d, "alias", s.Alias );
+    dict_set_str( d, "agent_type", s.MagicValue == TenguMagicValue ? "Tengu" : "Demon" );
+    dict_set_str( d, "external", s.External );
+    dict_set_str( d, "internal", s.Internal );
+    dict_set_str( d, "listener", s.Listener );
+    dict_set_str( d, "user", s.User );
+    dict_set_str( d, "hostname", s.Computer );
+    dict_set_str( d, "domain", s.Domain );
+    dict_set_str( d, "os", s.OS );
+    dict_set_str( d, "os_build", s.OSBuild );
+    dict_set_str( d, "os_arch", s.OSArch );
+    dict_set_str( d, "process", s.Process );
+    dict_set_str( d, "pid", s.PID );
+    dict_set_str( d, "arch", s.Arch );
+    dict_set_str( d, "first_seen", s.First );
+    dict_set_str( d, "last_seen", s.Last );
+    dict_set_str( d, "elevated", s.Elevated );
+    dict_set_str( d, "pivot_parent", s.PivotParent );
+    dict_set_str( d, "marked", s.Marked );
+    dict_set_str( d, "health", s.Health );
+    dict_set_str( d, "tags", s.Tags );
+    dict_set_str( d, "notes", s.Notes );
+    dict_set_str( d, "color", s.Color );
+    dict_set_str( d, "teamserver", s.TeamserverID );
+
+    PyDict_SetItemString( d, "hidden", s.Hidden ? Py_True : Py_False );
+    PyDict_SetItemString( d, "sleep_delay", PyLong_FromUnsignedLong( s.SleepDelay ) );
+    PyDict_SetItemString( d, "sleep_jitter", PyLong_FromUnsignedLong( s.SleepJitter ) );
+    PyDict_SetItemString( d, "kill_date", PyLong_FromUnsignedLongLong( s.KillDate ) );
+    PyDict_SetItemString( d, "working_hours", PyLong_FromUnsignedLong( s.WorkingHours ) );
+
+    return d;
+}
+
+} // namespace
 
 namespace PythonAPI::Mugen
 {
@@ -27,12 +78,15 @@ namespace PythonAPI::Mugen
             { "GetDemons",        PythonAPI::Mugen::Core::GetDemons,                       METH_VARARGS,                 "get list of demon ID's"   },
             { "GetListeners",     PythonAPI::Mugen::Core::GetListeners,                    METH_VARARGS,                 "get list of Listeners"   },
             { "GetAgents",        PythonAPI::Mugen::Core::GetAgents,                       METH_VARARGS,                 "get list of Agents"   },
+            { "AgentInfo",        PythonAPI::Mugen::Core::AgentInfo,                       METH_VARARGS,                 "session metadata dict for an agent id or alias" },
             { "GeneratePayload",  ( PyCFunction ) PythonAPI::Mugen::Core::GeneratePayload, METH_VARARGS | METH_KEYWORDS, "Generate a payload and get the base64 bytestring" },
             { "RegisterCommand",       ( PyCFunction ) PythonAPI::Mugen::Core::RegisterCommand,       METH_VARARGS | METH_KEYWORDS, "register a command/alias"        },
             { "RegisterTenguCommand",  ( PyCFunction ) PythonAPI::Mugen::Core::RegisterTenguCommand,  METH_VARARGS | METH_KEYWORDS, "register a Tengu command/alias"  },
             { "RegisterModule",        PythonAPI::Mugen::Core::RegisterModule,                        METH_VARARGS,                 "register a module"               },
             { "RegisterCallback", PythonAPI::Mugen::Core::RegisterCallback,                METH_VARARGS,                 "register a callback"      },
             { "AddCredential",    ( PyCFunction ) PythonAPI::Mugen::Core::AddCredential,   METH_VARARGS | METH_KEYWORDS, "store a captured credential in the loot manager" },
+            { "OnTaskComplete",   PythonAPI::Mugen::Core::OnTaskComplete,                 METH_VARARGS,                 "register callback when a task reaches completed/error" },
+            { "AddContextMenu",   ( PyCFunction ) PythonAPI::Mugen::Core::AddContextMenu, METH_VARARGS | METH_KEYWORDS, "add session table right-click entry" },
 
             { NULL, NULL, 0, NULL }
     };
@@ -146,6 +200,23 @@ PyObject* PythonAPI::Mugen::Core::GetDemons( PyObject *self, PyObject *args )
     }
 
     return DemonObjects;
+}
+
+PyObject* PythonAPI::Mugen::Core::AgentInfo( PyObject* self, PyObject* args )
+{
+    char* agent_id = nullptr;
+    if ( ! PyArg_ParseTuple( args, "s", &agent_id ) )
+        return nullptr;
+
+    const QString id = QString::fromUtf8( agent_id );
+
+    for ( const auto& s : MugenX::Teamserver.Sessions )
+    {
+        if ( s.Name == id || ( ! s.Alias.trimmed().isEmpty() && s.Alias == id ) )
+            return session_item_to_dict( s );
+    }
+
+    Py_RETURN_NONE;
 }
 
 PyObject* PythonAPI::Mugen::Core::GeneratePayload( PyObject *self, PyObject *args, PyObject* kwargs )
@@ -464,6 +535,106 @@ PyObject* PythonAPI::Mugen::Core::AddCredential( PyObject* self, PyObject* args,
         MugenX::Teamserver.TabSession->LootWidget->AddSessionSection( ts );
         MugenX::Teamserver.TabSession->LootWidget->AddCredential( ts, typ, usr, sec, dom, src, now );
     }
+
+    Py_RETURN_NONE;
+}
+
+void PythonAPI::Mugen::Core::DispatchTaskComplete( const QString& agentId, const QString& taskId,
+                                                 const QString& status, const QString& commandLine )
+{
+    auto fire = [&]( const std::vector<PyObject*>& cbs ) {
+        for ( PyObject* cb : cbs )
+        {
+            if ( ! cb || ! PyCallable_Check( cb ) )
+                continue;
+            PyObject* arglist = Py_BuildValue(
+                "ssss",
+                agentId.toStdString().c_str(),
+                taskId.toStdString().c_str(),
+                status.toStdString().c_str(),
+                commandLine.toStdString().c_str() );
+            PyObject* result = PyObject_CallObject( cb, arglist );
+            Py_XDECREF( result );
+            Py_DECREF( arglist );
+        }
+    };
+
+    auto& map = MugenX::Teamserver.TaskCompleteCallbacks;
+    auto  it  = map.find( agentId );
+    if ( it != map.end() )
+        fire( it->second );
+    auto all = map.find( QStringLiteral( "*" ) );
+    if ( all != map.end() )
+        fire( all->second );
+}
+
+PyObject* PythonAPI::Mugen::Core::OnTaskComplete( PyObject* self, PyObject* args )
+{
+    char*     agent_id = nullptr;
+    PyObject* callback = nullptr;
+
+    if ( ! PyArg_ParseTuple( args, "sO", &agent_id, &callback ) )
+        return nullptr;
+
+    if ( ! PyCallable_Check( callback ) )
+    {
+        PyErr_SetString( PyExc_TypeError, "callback must be callable" );
+        return nullptr;
+    }
+
+    Py_INCREF( callback );
+    MugenX::Teamserver.TaskCompleteCallbacks[ QString::fromUtf8( agent_id ) ].push_back( callback );
+
+    Py_RETURN_NONE;
+}
+
+void PythonAPI::Mugen::Core::InvokeContextMenuHandler( PyObject* handler, const QString& agentId )
+{
+    if ( ! handler || ! PyCallable_Check( handler ) )
+        return;
+
+    PyObject* arglist = Py_BuildValue( "s", agentId.toStdString().c_str() );
+    PyObject* result  = PyObject_CallObject( handler, arglist );
+    if ( ! result )
+        PyErr_Print();
+    Py_XDECREF( result );
+    Py_DECREF( arglist );
+}
+
+PyObject* PythonAPI::Mugen::Core::AddContextMenu( PyObject* self, PyObject* args, PyObject* kwargs )
+{
+    char*     label    = nullptr;
+    PyObject* handler  = nullptr;
+    char*     agent    = nullptr;
+    const char* kw[]   = { "label", "handler", "agent", nullptr };
+
+    if ( ! PyArg_ParseTupleAndKeywords( args, kwargs, "sO|s", const_cast<char**>( kw ),
+                                        &label, &handler, &agent ) )
+        return nullptr;
+
+    if ( ! PyCallable_Check( handler ) )
+    {
+        PyErr_SetString( PyExc_TypeError, "handler must be callable" );
+        return nullptr;
+    }
+
+    RegisteredContextMenu entry;
+    entry.Label   = QString::fromUtf8( label );
+    entry.Agent   = agent ? QString::fromUtf8( agent ) : QString();
+    entry.Handler = handler;
+    Py_INCREF( handler );
+
+    for ( const auto& existing : MugenX::Teamserver.RegisteredContextMenus )
+    {
+        if ( existing.Label == entry.Label )
+        {
+            PyErr_Format( PyExc_ValueError, "context menu label already registered: %s", label );
+            Py_DECREF( handler );
+            return nullptr;
+        }
+    }
+
+    MugenX::Teamserver.RegisteredContextMenus.push_back( entry );
 
     Py_RETURN_NONE;
 }

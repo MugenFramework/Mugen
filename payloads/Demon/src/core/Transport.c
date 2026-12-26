@@ -8,7 +8,7 @@
 #include <core/TransportHttp.h>
 #include <core/TransportSmb.h>
 
-#include <crypt/AesCrypt.h>
+#include <crypt/SessionCrypt.h>
 
 BOOL TransportInit( )
 {
@@ -21,11 +21,7 @@ BOOL TransportInit( )
 #ifdef TRANSPORT_HTTP
     if ( PackageTransmitNow( Instance->MetaData, &Data, &Size ) )
     {
-        AESCTX AesCtx = { 0 };
-
-        /* Decrypt what we got */
-        AesInit( &AesCtx, Instance->Config.AES.Key, Instance->Config.AES.IV );
-        AesXCryptBuffer( &AesCtx, Data, Size );
+        SessionXCryptBuffer( Data, Size, Instance->Config.AES.Key, Instance->Config.AES.IV );
 
         if ( Data )
         {

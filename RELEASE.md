@@ -2,9 +2,17 @@
 
 ## Mugen
 
-### v0.2-rc1 | *My Dress-Up Darling*
+### v0.2.0 | *My Dress-Up Darling*
 
-First pre-release of v0.2. Shared teamserver state, Hide vs Dead vs Exit, an Ops hub, and persistence that survives a restart. Rebuild teamserver *and* client together — an old client will not see hidden agents, aliases, or loot the same way as the operator next to you.
+v0.2 release. Shared teamserver state, Hide vs Dead vs Exit, an Ops hub, and persistence that survives a restart. Rebuild teamserver *and* client together — an old client will not see hidden agents, aliases, or loot the same way as the operator next to you.
+
+**Hardening (v0.2.0)**
+
+- Resource uploads reject path traversal and separators (`SafeFileName`); files stay under `data/resources/`.
+- Failed operator auth no longer logs the client password hash.
+- SOCKS: shared teardown closes listeners and queues Demon `SOCKET_COMMAND_CLOSE` jobs; marking an agent **Dead** tears down teamserver-side SOCKS without leaving orphan listeners.
+- `make ts-test` and GitHub Actions run Go tests with the vendored `yaotl` fork excluded (upstream HCL tests are not part of Mugen CI).
+- `pkg/socks` builds again (`fmt.Errorf`); SOCKS parse errors use neutral messages.
 
 **Resource Manager**
 
@@ -35,6 +43,24 @@ First pre-release of v0.2. Shared teamserver state, Hide vs Dead vs Exit, an Ops
 - HTTP URI rotation and custom request headers, configurable per profile (same malleable-style knobs Demon already had).
 - TenguSA (`MugenFramework/Modules`): `ssh-list` (inventory of `~/.ssh`, no key dump) and `cron-list` (crons/timers, no persist install). Same pattern as Demon SituationalAwareness — console commands, not files in `payloads/`.
 - `shell` runs on a PTY (`posix_openpt`) instead of `popen`: `isatty` is true, stderr is captured, hung commands are killed after 120s.
+- Interactive `pty start` / `pty send` / `pty stop`: keeps one PTY across check-ins (fast beacon while a session is open) so operators can answer `sudo` / `passwd` prompts on the next task instead of blocking the implant for 120s.
+- `portscan` and `bof` / `inline-execute` run fork-and-run: the child does the work, the implant keeps beaconing (fast sleep while a job is in flight) and posts the result on a later check-in when the child exits.
+- Domain fronting: HTTP listeners expose **Host header (domain fronting)** (UI + optional `HostHeader` in `.yaotl`). Demon and Tengu payloads embed `Host: <cdn>` at build time (listener default, overridable per payload via **HostHeader** in the Beacon Builder). Tengu previously ignored listener `HostHeader`.
+- TenguSA **`ssh-spray`** (`Modules/TenguSA`): BOF + `TenguSA ssh-spray <hosts> [users] [keys]` — BatchMode SSH tries, `[HIT]` output only (no new session).
+- Python API **`mugen.AgentInfo(agent_id)`** — returns a dict of session metadata (id, alias, type, network, OS, sleep, tags, notes, hidden, …) for a live agent id or alias; `None` if not found.
+- Python API **`mugen.OnTaskComplete(agent_id, callback)`** — `callback(agent_id, task_id, status, command)` on `completed` / `error`; use `agent_id="*"` for all agents.
+- Python API **`mugen.AddContextMenu(label, handler, agent=None)`** — adds a session-table right-click item; `handler(agent_id)` runs when the operator selects it (`agent` optional: `Tengu` / `Demon`).
+- **Tengu Linux Stager** (`Linux Stager` in Beacon Builder): small ELF that HTTP(S) GETs the full implant from **`StagerURI`** (default `/tengu.elf`) on the listener host, verifies ELF magic, runs it via `memfd_create` (no disk write). Host/port/TLS/headers match the HTTP(S) listener.
+- **Tengu `ssh-jump`** (`jump ssh`): uploads a teamserver resource (default `tengu.elf`) to the pivot host, `chmod`, then `ssh` to `user@host` with `-i` key or `-a` (agent socket). Three queued tasks; new callback when the remote implant beacons.
+- **Tengu TLS profile rotation** (`tls_profile.c`): on each HTTPS beacon/DoH request, libcurl gets a rotating browser-like cipher suite, TLS 1.3 cipher, and EC curve order (reduces static JA3; not full ClientHello spoofing).
+- **TenguSA persist BOFs**: `persist-ldpreload`, `persist-profiled`, `persist-xdg` — install paths only; cron/systemd/bash remain implant `persist` commands.
+- **TenguSA `escape-vectors`**: BOF listing generic breakout preconditions (docker/containerd socket, caps, cgroup release paths, mounts); complements `nsdetect`, no CVE-specific exploit code.
+- **Demon ChaCha20 session crypto**: new Demon builds compile with `DEMON_USE_CHACHA20=1`; 32-byte session key + 12-byte nonce (IV marker `0xFF,"CH2"`). Teamserver uses `DemonSessionXCrypt` on jobs/responses (legacy AES-CTR demons unchanged).
+- **Artifact Kit**: Demon **Windows Shellcode** payloads use `ArtifactTemplate` in Beacon Builder (`default` / `kayn` / `mugen-inject` / custom name). Rebuild stubs with `./scripts/rebuild-loader-stubs.sh`; inject template uses `DllLdr` (`ReflectiveLoader` / `KaynLoader` / `MugenLoader` exports). See `payloads/Demon/docs/LOADERS.md`.
+- **Sleep Mask Kit**: documented techniques under `payloads/SleepMaskKit/`; builder uses `ParseSleepMaskTechnique` (`Cronos` → Ekko). Fixed **jmp rax** sleep gadget writing the bypass id into the technique field during payload build.
+- **Demon token vault polish**: `token label <id> <name>`; `token list` shows integrity RID + operator label; child process spawn uses vaulted token when impersonating (existing `CreateProcessWithTokenW` path).
+- **Demon `execute-assembly`**: alias for `dotnet inline-execute` (in-process CLR + named pipe). **`execute-assembly --fork`** injects `DotnetHost.x64.dll` into the sacrificial spawn process; build the host per `payloads/DotnetHost/README.md`.
+- **Crystal Palace Kit**: shellcode builds can enable **CrystalPalace** — exports companion `.core.dll`, disables implant indirect syscall/stack spoof preset, compiles `DEMON_CRYSTAL_PALACE_COMPAT` for Crystal-Havoc IAT hooks (`payloads/CrystalPalaceKit/README.md`).
 
 **Build**
 

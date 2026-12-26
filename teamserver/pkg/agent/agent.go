@@ -167,7 +167,7 @@ func BuildPayloadMessage(Jobs []Job, AesKey []byte, AesIv []byte) []byte {
 		PayloadPackage = append(PayloadPackage, PayloadPackageSize...)
 
 		if len(DataPayload) > 0 {
-			DataPayload = crypt.XCryptBytesAES256(DataPayload, AesKey, AesIv)
+			DataPayload = crypt.DemonSessionXCrypt(DataPayload, AesKey, AesIv)
 			PayloadPackage = append(PayloadPackage, DataPayload...)
 			DataPayload = nil
 		}
@@ -1207,32 +1207,7 @@ func (a *Agent) SocksClientClose(SocketID int32) bool {
 }
 
 func (a *Agent) SocksServerRemove(Addr string) {
-
-	a.SocksSvrMtx.Lock()
-
-	for i := range a.SocksSvr {
-
-		if a.SocksSvr[i].Addr == Addr {
-
-			/* is there a socket? if not the not try anything or else we get an exception */
-			if a.SocksSvr[i].Server != nil {
-
-				/* close our connection */
-				a.SocksSvr[i].Server.Close()
-				a.SocksSvr[i].Server = nil
-
-			}
-
-			/* remove the socket from the array */
-			a.SocksSvr = append(a.SocksSvr[:i], a.SocksSvr[i+1:]...)
-
-			break
-		}
-
-	}
-
-	a.SocksSvrMtx.Unlock()
-
+	a.SocksKillByAddr(Addr, true)
 }
 
 // ToMap returns the agent info as a map

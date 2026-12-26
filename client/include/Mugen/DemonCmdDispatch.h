@@ -87,7 +87,7 @@ public:
 
     auto InlineExecute( QString TaskID, QString FunctionName, QString Path, QByteArray Args, QString Flags ) -> void;
     auto InlineExecuteGetOutput( QString TaskID, QString FunctionName, QString Path, QByteArray Args, QString Flags ) -> void;
-    auto AssemblyInlineExecute( QString TaskID, QString Path, QString Args ) -> void;
+    auto AssemblyInlineExecute( QString TaskID, QString Path, QString Args, bool ForkSacrificial = false ) -> void;
     auto AssemblyListVersions( QString TaskID ) -> void;
     auto Net( QString TaskID, QString Command, QString Param ) -> void;
     auto Pivot( QString TaskID, QString Command, QString Param ) -> void;

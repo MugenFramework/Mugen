@@ -9,6 +9,7 @@
 #include <UserInterface/Widgets/TeamserverTabSession.h>
 #include <UserInterface/SmallWidgets/EventViewer.hpp>
 #include <Mugen/DBManager/DBManager.hpp>
+#include <Mugen/PythonApi/PythonApi.h>
 #include <UserInterface/Widgets/DemonInteracted.h>
 #include <UserInterface/Widgets/ScriptManager.h>
 
@@ -1277,6 +1278,15 @@ bool Packager::DispatchTaskHistory( Util::Packager::PPackage Package )
             {
                 if ( session.InteractedWidget )
                     session.InteractedWidget->updateTaskStatus( taskID, status );
+            }
+
+            if ( status == QLatin1String( "completed" ) || status == QLatin1String( "error" ) )
+            {
+                auto agentID = task[ "AgentID" ].toString();
+                auto command = task[ "CommandLine" ].toString();
+                if ( command.isEmpty() )
+                    command = task[ "Command" ].toString();
+                PythonAPI::Mugen::Core::DispatchTaskComplete( agentID, taskID, status, command );
             }
             break;
         }

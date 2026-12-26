@@ -15,6 +15,7 @@ import (
 
 	"Mugen/pkg/agent"
 	"Mugen/pkg/common/builder"
+	"Mugen/pkg/common/resources"
 	"Mugen/pkg/events"
 	"Mugen/pkg/handlers"
 	"Mugen/pkg/logger"
@@ -394,6 +395,12 @@ func (t *Teamserver) DispatchEvent(pk packager.Package) {
 						pk.Body.Info = backups
 						t.EventAppend(pk)
 						t.EventBroadcast(pk.Head.User, pk)
+
+						if t.Agents.Agents[i].ResourceGet == nil {
+							t.Agents.Agents[i].ResourceGet = func(name string) (string, bool) {
+								return t.DB.ResourceGet(name)
+							}
+						}
 
 						if err := t.Agents.Agents[i].TenguTeamserverTaskPrepare(Command, taskID, Console); err != nil {
 							Console(t.Agents.Agents[i].NameID, map[string]string{
@@ -1163,27 +1170,51 @@ func (t *Teamserver) DispatchEvent(pk packager.Package) {
 						return
 					}
 
-					tenguBuilder := builder.NewTenguBuilder()
-					tenguBuilder.ClientId = ClientID
-					tenguBuilder.SendConsoleMessage = SendConsoleMsg
-					tenguBuilder.SetConfig(ConfigMap)
-					tenguBuilder.SetExtension(".elf")
-
-					for i := 0; i < len(t.Listeners); i++ {
-						if t.Listeners[i].Name == ListenerName {
-							tenguBuilder.SetListener(t.Listeners[i].Type, t.Listeners[i].Config)
-						}
-					}
-
-					if tenguBuilder.Build() {
-						pal := tenguBuilder.GetPayloadBytes()
-						if len(pal) > 0 {
-							err := t.SendEvent(ClientID, events.Gate.SendStageless("tengu.elf", pal))
-							if err != nil {
-								logger.Error("Tengu: error sending payload event: " + err.Error())
-								return
+					if Format == "Linux Stager" {
+						stager := builder.NewTenguStagerBuilder()
+						stager.ClientId = ClientID
+						stager.SendConsoleMessage = SendConsoleMsg
+						stager.SetConfig(ConfigMap)
+						stager.SetExtension(".elf")
+						for i := 0; i < len(t.Listeners); i++ {
+							if t.Listeners[i].Name == ListenerName {
+								stager.SetListener(t.Listeners[i].Type, t.Listeners[i].Config)
 							}
-							tenguBuilder.DeletePayload()
+						}
+						if stager.Build() {
+							pal := stager.GetPayloadBytes()
+							if len(pal) > 0 {
+								err := t.SendEvent(ClientID, events.Gate.SendStageless("tengu-stager.elf", pal))
+								if err != nil {
+									logger.Error("Tengu stager: error sending payload: " + err.Error())
+									return
+								}
+							}
+							stager.DeletePayload()
+						}
+					} else {
+						tenguBuilder := builder.NewTenguBuilder()
+						tenguBuilder.ClientId = ClientID
+						tenguBuilder.SendConsoleMessage = SendConsoleMsg
+						tenguBuilder.SetConfig(ConfigMap)
+						tenguBuilder.SetExtension(".elf")
+
+						for i := 0; i < len(t.Listeners); i++ {
+							if t.Listeners[i].Name == ListenerName {
+								tenguBuilder.SetListener(t.Listeners[i].Type, t.Listeners[i].Config)
+							}
+						}
+
+						if tenguBuilder.Build() {
+							pal := tenguBuilder.GetPayloadBytes()
+							if len(pal) > 0 {
+								err := t.SendEvent(ClientID, events.Gate.SendStageless("tengu.elf", pal))
+								if err != nil {
+									logger.Error("Tengu: error sending payload event: " + err.Error())
+									return
+								}
+								tenguBuilder.DeletePayload()
+							}
 						}
 					}
 				}()
@@ -1224,6 +1255,12 @@ func (t *Teamserver) DispatchEvent(pk packager.Package) {
 			if !nameOk || !contentOk || name == "" {
 				return
 			}
+			safeName, ok := resources.SafeFileName(name)
+			if !ok {
+				logger.Error("Resource.Add: invalid resource name")
+				return
+			}
+			name = safeName
 			if kind == "" {
 				kind = "other"
 			}

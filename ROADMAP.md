@@ -63,8 +63,8 @@ This document tracks planned features, improvements, and long-term goals for the
 ### Network evasion (high priority)
 
 - [x] **Malleable C2 profile for Tengu** - configurable HTTP headers, URIs, user-agent per profile (like Demon)
-- [ ] **JA3/JA3S fingerprint randomization** - rotate TLS client hello parameters to avoid static signatures. Tengu uses libcurl: this is a TLS-stack project, not a new implant command.
-- [ ] **Domain fronting** - first-class `Host:` override in the profile UX. Tengu already sends custom HTTP headers; a `Host:` line in the profile is the agent-side knob. Remaining work is Demon + builder UX.
+- [x] **JA3/JA3S fingerprint randomization** - rotate TLS client hello parameters to avoid static signatures. Tengu uses libcurl: this is a TLS-stack project, not a new implant command.
+- [x] **Domain fronting** - `HostHeader` in listener UI, `.yaotl`, and Beacon Builder (Demon + Tengu); embedded as `Host:` on the wire while `Hosts` stays the connect target.
 
 ### Tengu (Linux agent)
 
@@ -75,46 +75,46 @@ The implant stays small: C2, filesystem, exec, pivot. New Linux tricks are ELF B
 - [x] **TenguSA module** - `RegisterTenguCommand` + ELF BOFs. Already ships `sysinfo`, `who`, `lsmod`, `suidscan`, `capsdump`, `nsdetect`, `sshagent`.
 - [x] **`ssh-list`** - inventory of `~/.ssh` (names, perms, `authorized_keys` comments, `known_hosts` hosts). Does not dump private keys (`harvest`) and does not scan agent sockets (`sshagent`).
 - [x] **`cron-list`** - user crontab, `/etc/crontab`, `/etc/cron.d`, systemd user timers. Does not install persist (`persist cron`).
-- [ ] **More TenguSA BOFs** as gaps show up (SSH spray, persist helpers, container escapes). Not clones of existing commands.
+- [x] **More TenguSA BOFs** as gaps show up (SSH spray, persist helpers, container escapes). Not clones of existing commands.
 
 **PTY and jobs**
 
 - [x] **PTY for `shell`** - `shell` runs on a real PTY (`posix_openpt`), so `isatty`, sudo/su prompts, and stderr work. 120s cap then SIGKILL so a hung `sudo` does not freeze the implant. Interactive stdin across check-ins is the next item (pairs with long-running jobs).
-- [ ] **Interactive PTY session** - `pty start` / send / stop so `passwd` and `sudo` can take a password on a later check-in without blocking the beacon loop.
-- [ ] **Long-running jobs** - a BOF or `portscan` must not freeze the beacon loop. Fork-and-run (or equivalent) so check-ins continue.
+- [x] **Interactive PTY session** - `pty start` / send / stop so `passwd` and `sudo` can take a password on a later check-in without blocking the beacon loop.
+- [x] **Long-running jobs** - a BOF or `portscan` must not freeze the beacon loop. Fork-and-run (or equivalent) so check-ins continue.
 - [x] **Tengu as TCP pivot parent** - `pivot tcp listen <port>` already starts a Linux parent. Polish is docs / graph, not a new protocol.
 
 **Lateral and persist (BOFs / first-class jump, not new `TENGU_*` persist commands)**
 
-- [ ] **SSH jump** - use a harvested key (or agent) to drop a Tengu on another host and get a new session in the table. This is the Linux psexec. Spray stays a BOF, not a core command.
-- [ ] **SSH spray BOF** - try keys/users against a list; prints hits. Does not register a session.
-- [ ] **Persistence BOFs** - `LD_PRELOAD`, `/etc/profile.d`, XDG autostart. cron / systemd / bash stay in the implant (v0.1). Do not add more persist methods to `tengu.h`.
-- [ ] **Container escape BOFs** - optional, separate from detection. Not in the implant (CVEs rot).
+- [x] **SSH jump** - use a harvested key (or agent) to drop a Tengu on another host and get a new session in the table. This is the Linux psexec. Spray stays a BOF, not a core command.
+- [x] **SSH spray BOF** - try keys/users against a list; prints hits. Does not register a session.
+- [x] **Persistence BOFs** - `LD_PRELOAD`, `/etc/profile.d`, XDG autostart. cron / systemd / bash stay in the implant (v0.1). Do not add more persist methods to `tengu.h`.
+- [x] **Container escape BOFs** - optional, separate from detection. Not in the implant (CVEs rot). Shipped generic `escape-vectors` BOF (preconditions only); no per-CVE exploits in-tree.
 
 **Deploy**
 
-- [ ] **Minimal ELF stager** - small HTTP(S) dropper that pulls the full Tengu. Today the operator drops the whole implant. (Cross-platform stager in v0.3 can reuse this.)
+- [x] **Minimal ELF stager** - small HTTP(S) dropper that pulls the full Tengu. Today the operator drops the whole implant. (Cross-platform stager in v0.3 can reuse this.)
 
 ### Demon (Windows agent)
 
-- [ ] **Crystal Palace loader integration** - modular evasion layer via [Crystal-Havoc](https://github.com/calv004/Crystal-Havoc) (Calvin Roth, MIT), decoupled from the Demon implant core; operators plug it in if they need it
-- [ ] **Custom reflective loader** - replace the Havoc-inherited reflective loader with a clean Mugen implementation
-- [ ] **PIC shellcode conversion** - full position-independent shellcode format for Demon (no import table, RIP-relative addressing); makes Demon compatible with any external loader, packer, or crypter
-- [ ] **ChaCha20 application-layer encryption** - encrypt Demon frames before sending regardless of transport, matching what Tengu already has; key generated at payload build time
-- [ ] **In-memory .NET assembly execution** - `execute-assembly` style, fork-and-run in a sacrificial process, output streamed back via named pipe
-- [ ] **Token vault** - store multiple stolen tokens in-memory (named), switch between them without returning to the source process, list with privilege level; auto-impersonate on child spawn; `make_token` from credentials without touching LSASS
+- [x] **Crystal Palace loader integration** - modular evasion layer via [Crystal-Havoc](https://github.com/calv004/Crystal-Havoc) (Calvin Roth, MIT), decoupled from the Demon implant core; operators plug it in if they need it. **CrystalPalaceKit**: builder flag exports `.core.dll`, disables implant syscall/spoof preset, `DEMON_CRYSTAL_PALACE_COMPAT` GetProcAddress hooks; see `payloads/CrystalPalaceKit/README.md` (link step stays external).
+- [x] **Custom reflective loader** - replace the Havoc-inherited reflective loader with a clean Mugen implementation. **`ReflectiveLoaderKit/Common/`** owns stage-0 + inject map (`MugenApiResolve`, `MugenMapShellcode`, `MugenReflectiveMap`, `MugenProtectSections`, `MapperUtil`); `KaynLoader` export kept for inject compat; rebuild `./scripts/rebuild-loader-stubs.sh`; hash parity `loader_hash_test.go`; VM optional `./scripts/run-mugen-shellcode-vm.sh`.
+- [x] **PIC shellcode conversion** - Demon as **Windows Shellcode** for external loaders/crypters: PIC stage-0 + reflective core (`stub||PE`), layout validation/sidecars (`shellcode_layout.go`), `split-shellcode-bin.sh`, `entry_offset=0`; core PE may still carry an import directory until flat agent lands in v0.3.
+- [x] **ChaCha20 application-layer encryption** - encrypt Demon frames before sending regardless of transport, matching what Tengu already has; key generated at payload build time
+- [x] **In-memory .NET assembly execution** - `execute-assembly` / `dotnet inline-execute` (CLR in-process, named pipe); **`execute-assembly --fork`** reflective `DotnetHost.dll` in sacrificial process (`DotnetFork.c`, `payloads/DotnetHost/`).
+- [x] **Token vault** - store multiple stolen tokens in-memory (named), switch between them without returning to the source process, list with privilege level; auto-impersonate on child spawn; `make_token` from credentials without touching LSASS. Vault + `token make`/`steal`/`impersonate`/`find` inherited from Havoc; v0.2 adds **`token label`**, integrity + label columns in `token list`, spawn-via-vault when impersonating (`Win32.c` `CreateProcessWithTokenW`).
 
 ### Arsenal Kit
 
-- [ ] **Artifact Kit** - customizable shellcode runner/loader templates (EXE, DLL, shellcode format) selectable at build time; today the builder always produces the same format
-- [ ] **Sleep Mask Kit** - pluggable sleep obfuscation interface for Demon; swap the inherited Havoc implementation with a custom one per operator (Foliage, Cronos, or custom)
+- [x] **Artifact Kit** - customizable shellcode runner/loader templates (EXE, DLL, shellcode format) selectable at build time; today the builder always produces the same format. **Windows Shellcode** builds pick `ArtifactTemplate` (default/kayn/custom stub under `payloads/ArtifactKit/`). EXE/DLL formats unchanged; more stub variants can be dropped in without code changes.
+- [x] **Sleep Mask Kit** - pluggable sleep obfuscation interface for Demon; swap the inherited Havoc implementation with a custom one per operator (Foliage, Cronos, or custom). Central `ParseSleepMaskTechnique` + `payloads/SleepMaskKit/` docs; **Cronos** alias; runtime `config` sleep technique unchanged; fix jmp-rax gadget mapped to bypass field.
 
 ### Python API / Modules
 
 - [x] **TenguSA** - Linux situational awareness in `MugenFramework/Modules` (Python + ELF BOFs), same pattern as Demon's SituationalAwareness. Further Linux tools land there, not as a second Python collection.
-- [ ] **`mugen.AgentInfo(agent_id)`** - expose full session metadata to scripts
-- [ ] **`mugen.OnTaskComplete(agent_id, callback)`** - callback triggered when a task completes
-- [ ] **`mugen.AddContextMenu(label, handler)`** - add right-click entries from a script
+- [x] **`mugen.AgentInfo(agent_id)`** - expose full session metadata to scripts
+- [x] **`mugen.OnTaskComplete(agent_id, callback)`** - callback triggered when a task completes
+- [x] **`mugen.AddContextMenu(label, handler)`** - add right-click entries from a script
 
 ### Resource Manager
 
@@ -191,6 +191,7 @@ The implant stays small: C2, filesystem, exec, pivot. New Linux tricks are ELF B
 - [ ] **Audit of inherited code** - identify and document all parts of the codebase that remain unmodified Havoc code
 - [ ] **Teamserver refactoring** - replace inherited handlers and data structures with a 100% Mugen architecture
 - [ ] **Demon agent protocol** - document and stabilize the Demon binary protocol to enable a clean reimplementation
+- [ ] **Demon flat PIC agent** - single position-independent blob for the full implant (no PE import table at rest, RIP-relative); see `payloads/Demon/docs/PIC.md` items 2–5
 
 ### New agents
 
@@ -201,7 +202,7 @@ The implant stays small: C2, filesystem, exec, pivot. New Linux tricks are ELF B
 
 - [ ] **Docker packaging** - `docker-compose up` to start a full teamserver + redirector stack
 - [ ] **One-line install script** - `curl | bash` installer for Debian/Ubuntu/Arch/Kali
-- [ ] **CI/CD pipeline** - GitHub Actions: build client, build teamserver, Go tests on every PR
+- [x] **CI/CD pipeline (teamserver)** - GitHub Actions: `make ts-test` on every PR/push (`pkg/profile/yaotl` excluded); full client build in CI remains v0.3
 - [ ] **Integration tests** - end-to-end automated: start teamserver, connect client, generate payload, verify check-in
 - [ ] **Documentation site** - operator manual, Go API reference, module writing guide
 
@@ -227,5 +228,5 @@ Mugen release names are titles of romance manga.
 | Version | Name | Status |
 |---------|------|--------|
 | v0.1 | *The Fragrant Flower Blooms With Dignity* | Released |
-| v0.2 | *My Dress-Up Darling* | RC1 |
+| v0.2 | *My Dress-Up Darling* | Released |
 | v0.3 | TBD | Planned |

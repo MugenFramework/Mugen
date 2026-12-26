@@ -2,7 +2,8 @@
 # Place this file next to any module script that does `import havoc`.
 # The Mugen Python API exposes the same classes and methods as Havoc GPL:
 #   Demon(agent_id) -> InlineExecute, DotnetInlineExecute, ConsoleWrite, Command
-#   RegisterCommand, RegisterModule, RegisterCallback, GetDemons, GetListeners
+#   RegisterCommand, RegisterModule, RegisterCallback, GetDemons, GetListeners,
+#   AgentInfo, OnTaskComplete, AddContextMenu
 from mugen import *
 from mugen import RegisterTenguCommand, Tengu
 

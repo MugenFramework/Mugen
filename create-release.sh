@@ -1,13 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
-# Publish the v0.2-rc1 GitHub pre-release from develop.
-# Run AFTER chore/v0.2-rc1 is merged. Does not touch main.
+# Publish the v0.2.0 GitHub release from develop.
+# Does not touch main.
 
-TAG="My-Dress-Up-Darling-v0.2-rc1"
-TITLE="My Dress-Up Darling - v0.2-rc1"
+TAG="My-Dress-Up-Darling-v0.2.0"
+TITLE="My Dress-Up Darling - v0.2.0"
 TARGET="develop/v0.2/my-dress-up-darling"
-ZIP="Mugen-v0.2-rc1.zip"
+ZIP="Mugen-v0.2.0.zip"
 
 git checkout "$TARGET"
 git pull https://github.com/MugenFramework/Mugen.git "$TARGET"
@@ -17,12 +17,11 @@ git archive --format=zip --prefix=Mugen/ -o "/tmp/${ZIP}" HEAD
 gh release create "$TAG" \
     --repo MugenFramework/Mugen \
     --target "$TARGET" \
-    --prerelease \
     --title "$TITLE" \
     --notes "$(cat <<'EOF'
-# My Dress-Up Darling — v0.2-rc1
+# My Dress-Up Darling — v0.2.0
 
-First pre-release of v0.2. This is a **release candidate**, not the final cut.
+Final v0.2 release.
 
 v0.1 asked whether Mugen could exist as more than an archived Havoc fork. v0.2 asks whether two operators can run an engagement without fighting the client.
 
@@ -127,4 +126,4 @@ EOF
     "/tmp/${ZIP}"
 
 echo
-echo "[+] pre-release: https://github.com/MugenFramework/Mugen/releases/tag/${TAG}"
+echo "[+] release: https://github.com/MugenFramework/Mugen/releases/tag/${TAG}"

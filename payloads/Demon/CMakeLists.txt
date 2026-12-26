@@ -48,6 +48,8 @@ set( INJECT_SOURCE
 
 set( CRYPT_SOURCE
         src/crypt/AesCrypt.c
+        src/crypt/Chacha20.c
+        src/crypt/SessionCrypt.c
 )
 
 set( MAIN_SOURCE

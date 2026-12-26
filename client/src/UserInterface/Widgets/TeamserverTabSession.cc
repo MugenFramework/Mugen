@@ -18,6 +18,8 @@
 #include <Mugen/Packager.hpp>
 #include <Mugen/Connector.hpp>
 #include <Mugen/Mugen.hpp>
+#include <Mugen/Service.hpp>
+#include <Mugen/PythonApi/PythonApi.h>
 
 #include <QFile>
 #include <QToolButton>
@@ -568,6 +570,30 @@ void UserInterface::Widgets::TeamserverTabSession::handleDemonContextMenu( const
     SessionMenu.addAction( "Set Alias" );
     SessionMenu.addAction( "Notes_Tags" );
     SessionMenu.addAction( "Export" );
+
+    {
+        QAction* scriptSeparator = nullptr;
+        for ( const auto& entry : MugenX::Teamserver.RegisteredContextMenus )
+        {
+            if ( ! entry.Agent.isEmpty() )
+            {
+                if ( entry.Agent.compare( QStringLiteral( "Tengu" ), Qt::CaseInsensitive ) == 0
+                     && Agent.MagicValue != TenguMagicValue )
+                    continue;
+                if ( entry.Agent.compare( QStringLiteral( "Demon" ), Qt::CaseInsensitive ) == 0
+                     && Agent.MagicValue != DemonMagicValue )
+                    continue;
+            }
+            if ( ! scriptSeparator )
+            {
+                scriptSeparator = new QAction();
+                scriptSeparator->setSeparator( true );
+                SessionMenu.addAction( scriptSeparator );
+            }
+            SessionMenu.addAction( entry.Label );
+        }
+    }
+
     SessionMenu.addAction( separator3 );
 
     if ( Agent.Marked.compare( "Dead" ) != 0 )
@@ -601,6 +627,16 @@ void UserInterface::Widgets::TeamserverTabSession::handleDemonContextMenu( const
 
             if ( Session.Name.compare( SessionID ) == 0 )
             {
+                for ( const auto& entry : MugenX::Teamserver.RegisteredContextMenus )
+                {
+                    if ( action->text() == entry.Label )
+                    {
+                        PythonAPI::Mugen::Core::InvokeContextMenuHandler(
+                            entry.Handler, SessionID );
+                        return;
+                    }
+                }
+
                 if ( action->text().compare( "Interact" ) == 0 )
                 {
                     OpenConsoleTab( Session );

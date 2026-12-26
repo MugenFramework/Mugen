@@ -126,13 +126,14 @@ auto TenguCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
         TenguConsole->Console->append( row( "id",             "Command", "show current user identity" ) );
         TenguConsole->Console->append( row( "ifconfig",       "Command", "show network interfaces" ) );
         TenguConsole->Console->append( row( "info",           "Command", "show session info (local, no task)" ) );
-        TenguConsole->Console->append( row( "bof",            "Command", "execute ELF BOF in-process (alias: inline-execute)" ) );
-        TenguConsole->Console->append( row( "inline-execute", "Command", "execute ELF BOF in-process (alias: bof)" ) );
+        TenguConsole->Console->append( row( "bof",            "Command", "ELF BOF in a child process (alias: inline-execute)" ) );
+        TenguConsole->Console->append( row( "inline-execute", "Command", "ELF BOF in a child process (alias: bof)" ) );
         TenguConsole->Console->append( row( "kill",           "Command", "kill process by PID" ) );
         TenguConsole->Console->append( row( "ls",             "Command", "list directory contents" ) );
         TenguConsole->Console->append( row( "mkdir",          "Command", "create directory (recursive)" ) );
         TenguConsole->Console->append( row( "netstat",        "Command", "show TCP/TCP6 connections" ) );
-        TenguConsole->Console->append( row( "portscan",       "Command", "TCP connect scan (host or CIDR, port list/range)" ) );
+        TenguConsole->Console->append( row( "portscan",       "Command", "TCP connect scan (background fork; beacon continues)" ) );
+        TenguConsole->Console->append( row( "pty",            "Command", "interactive PTY (start [cmd] | send <input> | stop)" ) );
         TenguConsole->Console->append( row( "persist",        "Command", "persistence (cron|systemd|bash) <path>" ) );
         TenguConsole->Console->append( row( "privesc",         "Command", "privilege escalation recon: writable PATH, sudo -l, SUID/SGID, capabilities" ) );
         TenguConsole->Console->append( row( "procdump",       "Command", "scan process memory for credentials (pid or all)" ) );
@@ -148,6 +149,7 @@ auto TenguCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
         TenguConsole->Console->append( row( "rportfwd",        "Module",  "reverse port forward (add/rm/list)" ) );
         TenguConsole->Console->append( row( "pivot tcp",      "Module",  "TCP pivot server: listen <port> | disconnect <id>" ) );
         TenguConsole->Console->append( row( "whoami",         "Command", "identity, groups, caps, session info" ) );
+        TenguConsole->Console->append( row( "ssh-jump",       "Command", "lateral: upload payload + ssh start (alias: jump ssh); -p resource, -i key, -a agent" ) );
         TenguConsole->Console->append( row( "sleep",          "Command", "set sleep delay and jitter" ) );
         TenguConsole->Console->append( row( "upload",         "Command", "upload file to target" ) );
         TenguConsole->Console->append( row( "socks5",         "Module",  "SOCKS5 proxy (start/stop)" ) );
@@ -294,7 +296,7 @@ auto TenguCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
     static const QStringList KnownCmds = {
         "info", "shell", "sleep", "exit", "pwd", "ls", "cd", "download", "task",
         "upload", "cat", "mkdir", "rm", "ps", "id", "env", "ifconfig",
-        "chmod", "cp", "kill", "socks5", "inline-execute", "bof",
+        "chmod", "cp", "kill", "socks5", "ssh-jump", "jump", "inline-execute", "bof",
         "netstat", "arp", "route", "persist", "screenshot", "whoami", "keylog",
         "harvest", "memfd", "portscan", "privesc", "procdump", "rportfwd", "pivot"
     };

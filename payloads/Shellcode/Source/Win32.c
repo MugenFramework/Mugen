@@ -1,3 +1,4 @@
+/* Deprecated: API resolution moved to ReflectiveLoaderKit/Common/MugenApiResolve.c */
 #include <Win32.h>
 #include <Utils.h>
 #include <winternl.h>
@@ -17,7 +18,7 @@ SEC( text, B ) UINT_PTR LdrModulePeb( UINT_PTR hModuleHash )
         pModule = ( PLDR_DATA_TABLE_ENTRY ) pModule->Reserved1[ 0 ];
     } while ( pModule && pModule != pFirstModule );
 
-    return INVALID_HANDLE_VALUE;
+    return 0;
 }
 
 SEC( text, B ) PVOID LdrFunctionAddr( UINT_PTR Module, UINT_PTR FunctionHash )

@@ -32,7 +32,11 @@ Listeners {
             "/cdn/bootstrap/5.3.0/bootstrap.min.css",
         ]
 
-        # Appended as HTTP request headers on every Tengu check-in (embedded at build time)
+        # Optional domain fronting: HTTP Host header on agent requests (CDN hostname).
+        # Hosts still points at the redirector/IP you connect to. Leave empty to use Host from Hosts.
+        HostHeader = ""
+
+        # Appended as HTTP request headers on every Tengu/Demon check-in (embedded at build time)
         Headers = [
             "X-Requested-With: XMLHttpRequest",
             "Accept-Language: en-US,en;q=0.9",

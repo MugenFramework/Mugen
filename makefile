@@ -32,6 +32,11 @@ ts-compile:
 		-o ../mugen main.go
 	@ echo "[+] teamserver: mugen"
 
+# Vendored HCL fork (pkg/profile/yaotl) still carries upstream tests that do not match this module layout.
+ts-test:
+	@ echo "[*] teamserver tests (excluding pkg/profile/yaotl)"
+	@ cd teamserver && go test $$(go list ./... | grep -v '/pkg/profile/yaotl')
+
 # legacy alias kept for compatibility
 dev-ts-compile: ts-compile
 

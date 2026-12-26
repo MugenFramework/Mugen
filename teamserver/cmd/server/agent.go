@@ -211,6 +211,7 @@ func (t *Teamserver) AgentUpdate(agent *agent.Agent) {
 }
 
 func (t *Teamserver) Died(Agent *agent.Agent) {
+	Agent.SocksCloseAll(false)
 	Agent.Active = false
 	t.UnlinkFromAll(Agent)
 	t.EventAgentMark(Agent.DisplayID, "Dead")
@@ -318,6 +319,9 @@ func (t *Teamserver) AgentAdd(Agent *agent.Agent) []*agent.Agent {
 		if err := t.DB.TunnelRemove(Agent.NameID, tunnelType, bindPort); err != nil {
 			logger.Error("TunnelRemove: " + err.Error())
 		}
+	}
+	Agent.ResourceGet = func(name string) (string, bool) {
+		return t.DB.ResourceGet(name)
 	}
 
 	return t.Agents.AgentsAppend(Agent)

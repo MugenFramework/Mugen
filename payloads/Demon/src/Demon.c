@@ -1,4 +1,5 @@
 #include <Demon.h>
+#include <core/CrystalPalace.h>
 
 /* Import Common Headers */
 #include <common/Defines.h>
@@ -118,8 +119,17 @@ VOID DemonMetaData( PPACKAGE* MetaData, BOOL Header )
         for ( SHORT i = 0; i < 32; i++ )
             Instance->Config.AES.Key[ i ] = RandomNumber32();
 
+#if defined( DEMON_USE_CHACHA20 ) && ( DEMON_USE_CHACHA20 == 1 )
+        for ( SHORT i = 0; i < 12; i++ )
+            Instance->Config.AES.IV[ i ] = ( BYTE ) ( RandomNumber32() & 0xFF );
+        Instance->Config.AES.IV[ 12 ] = 0xFF;
+        Instance->Config.AES.IV[ 13 ] = 'C';
+        Instance->Config.AES.IV[ 14 ] = 'H';
+        Instance->Config.AES.IV[ 15 ] = '2';
+#else
         for ( SHORT i = 0; i < 16; i++ )
             Instance->Config.AES.IV[ i ]  = RandomNumber32();
+#endif
     }
 
     /*
@@ -394,6 +404,9 @@ VOID DemonInit( PVOID ModuleInst, PKAYN_ARGS KArgs )
 
     /* load kernel32.dll functions */
     if ( ( Instance->Modules.Kernel32 = LdrModulePeb( H_MODULE_KERNEL32 ) ) ) {
+#ifdef DEMON_CRYSTAL_PALACE_COMPAT
+        DemonResolveKernel32CrystalPalace();
+#else
         Instance->Win32.LoadLibraryW                    = LdrFunctionAddr( Instance->Modules.Kernel32, H_FUNC_LOADLIBRARYW );
         Instance->Win32.VirtualProtectEx                = LdrFunctionAddr( Instance->Modules.Kernel32, H_FUNC_VIRTUALPROTECTEX );
         Instance->Win32.VirtualProtect                  = LdrFunctionAddr( Instance->Modules.Kernel32, H_FUNC_VIRTUALPROTECT );
@@ -456,6 +469,7 @@ VOID DemonInit( PVOID ModuleInst, PKAYN_ARGS KArgs )
         Instance->Win32.AttachConsole                   = LdrFunctionAddr( Instance->Modules.Kernel32, H_FUNC_ATTACHCONSOLE );
         Instance->Win32.WriteConsoleA                   = LdrFunctionAddr( Instance->Modules.Kernel32, H_FUNC_WRITECONSOLEA );
         Instance->Win32.GlobalFree                      = LdrFunctionAddr( Instance->Modules.Kernel32, H_FUNC_GLOBALFREE );
+#endif /* DEMON_CRYSTAL_PALACE_COMPAT */
     }
 
     /* now that we loaded some of the basic apis lets parse the config and see how we load the rest */

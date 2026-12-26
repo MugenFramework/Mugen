@@ -184,8 +184,15 @@ func (b *TenguBuilder) TenguPatchConfig() ([]byte, error) {
 		}
 		cfg.AddInt(secure)
 		cfg.AddString(userAgent)
-		cfg.AddInt(len(httpCfg.Config.Headers))
-		for _, h := range httpCfg.Config.Headers {
+		hostHeader := httpCfg.Config.HostHeader
+		if val, ok := b.config.Config["HostHeader"].(string); ok {
+			if hh := strings.TrimSpace(val); hh != "" {
+				hostHeader = hh
+			}
+		}
+		reqHeaders := handlers.AgentRequestHeaders(httpCfg.Config.Headers, hostHeader)
+		cfg.AddInt(len(reqHeaders))
+		for _, h := range reqHeaders {
 			cfg.AddString(h)
 		}
 

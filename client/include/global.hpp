@@ -103,6 +103,13 @@ namespace MugenNamespace
 
         } RegisteredModule;
 
+        typedef struct RegisteredContextMenu
+        {
+            QString   Label;
+            QString   Agent; // empty = all agents, or "Tengu" / "Demon"
+            PyObject* Handler;
+        } RegisteredContextMenu;
+
         typedef struct ListenerItem
         {
             std::string Name;
@@ -294,8 +301,10 @@ namespace MugenNamespace
             std::vector<json>              RegisteredListeners;
             std::vector<SessionItem>       Sessions;
             std::vector<RegisteredCommand> RegisteredCommands;
-            std::vector<RegisteredModule>  RegisteredModules;
+            std::vector<RegisteredModule>         RegisteredModules;
+            std::vector<RegisteredContextMenu>    RegisteredContextMenus;
             std::vector<PyObject*>         RegisteredCallbacks;
+            std::map<QString, std::vector<PyObject*>> TaskCompleteCallbacks;
             std::vector<ServiceAgent>      ServiceAgents;
 
             QStringList   AddedCommands;

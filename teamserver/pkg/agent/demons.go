@@ -12,11 +12,13 @@ import (
 	"math/rand"
 	"net"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	"Mugen/pkg/common"
+	"Mugen/pkg/common/crypt"
 	"Mugen/pkg/common/parser"
 	"Mugen/pkg/logger"
 	"Mugen/pkg/logr"
@@ -746,6 +748,7 @@ func (a *Agent) TaskPrepare(Command int, Info any, Message *map[string]string, C
 			PipePath         = common.EncodeUTF16(common.GeneratePipeName(teamserver.GetDotNetPipeTemplate(), a.Info.ProcessPID, a.Info.ProcessTID))
 			AppDomainName    = common.EncodeUTF16("DefaultDomain")
 			MemFileId        uint32
+			forkInt          int
 		)
 
 		MemFileId, _ = a.UploadMemFileInChunks(binaryDecoded)
@@ -756,6 +759,30 @@ func (a *Agent) TaskPrepare(Command int, Info any, Message *map[string]string, C
 			NetVersion,
 			MemFileId,
 			arguments,
+		}
+
+		fork := false
+		if v, ok := Optional["Fork"].(string); ok && strings.EqualFold(v, "true") {
+			fork = true
+		} else if v, ok := Optional["Fork"].(bool); ok && v {
+			fork = true
+		}
+		if fork {
+			hostPath := filepath.Join(utils.GetTeamserverPath(), "payloads", "DotnetHost", "DotnetHost.x64.dll")
+			hostBytes, err := os.ReadFile(hostPath)
+			if err != nil {
+				return nil, fmt.Errorf("execute-assembly --fork requires %s (see payloads/DotnetHost/README.md): %w", hostPath, err)
+			}
+			arch := filepath.Join(utils.GetTeamserverPath(), "payloads", "DllLdr.x64.bin")
+			dllLdr, err := os.ReadFile(arch)
+			if err != nil {
+				return nil, fmt.Errorf("DllLdr missing for fork: %w", err)
+			}
+			hostMemID, _ := a.UploadMemFileInChunks(hostBytes)
+			forkInt = 1
+			job.Data = append(job.Data, forkInt, hostMemID, dllLdr)
+		} else {
+			job.Data = append(job.Data, 0)
 		}
 
 	case COMMAND_ASSEMBLY_LIST_VERSIONS:
@@ -1221,6 +1248,28 @@ func (a *Agent) TaskPrepare(Command int, Info any, Message *map[string]string, C
 					return job, errors.New("token arguments not found")
 				}
 
+				break
+
+			case "label":
+				SubCommand = DEMON_COMMAND_TOKEN_LABEL
+				if val, ok := Optional["Arguments"].(string); ok {
+					parts := strings.SplitN(val, ";", 2)
+					if len(parts) < 2 {
+						return job, errors.New("token label: use <vault id>;<name>")
+					}
+					tokenID, err := strconv.Atoi(strings.TrimSpace(parts[0]))
+					if err != nil {
+						return job, errors.New("token label: invalid vault id")
+					}
+					label := common.EncodeUTF16(strings.TrimSpace(parts[1]))
+					job.Data = []interface{}{
+						SubCommand,
+						tokenID,
+						label,
+					}
+				} else {
+					return job, errors.New("token arguments not found")
+				}
 				break
 
 			case "clear":
@@ -2058,50 +2107,7 @@ func (a *Agent) TaskPrepare(Command int, Info any, Message *map[string]string, C
 
 		case "socks kill":
 
-			/* TODO: send a queue of tasks to kill every socks proxy client that uses this proxy */
-			var found = false
-
-			a.SocksSvrMtx.Lock()
-
-			for i := range a.SocksSvr {
-
-				if a.SocksSvr[i].Addr == Param {
-
-					/* alright we found it */
-					found = true
-
-					/* close the server */
-					a.SocksSvr[i].Server.Close()
-
-					/* close every connection that the agent has with this socks proxy */
-					for client := range a.SocksSvr[i].Server.Clients {
-
-						/* close the client connection */
-						a.SocksClientClose(a.SocksSvr[i].Server.Clients[client])
-
-						/* make a new job */
-						var job = Job{
-							Command: COMMAND_SOCKET,
-							Data: []any{
-								SOCKET_COMMAND_CLOSE,
-								a.SocksSvr[i].Server.Clients[client],
-							},
-						}
-
-						/* append the job to the task queue */
-						a.AddJobToQueue(job)
-
-					}
-
-					/* remove the socks server from the array */
-					a.SocksSvr = append(a.SocksSvr[:i], a.SocksSvr[i+1:]...)
-
-					break
-				}
-
-			}
-
-			a.SocksSvrMtx.Unlock()
+			found := a.SocksKillByAddr(Param, true)
 
 			if found {
 
@@ -2127,41 +2133,7 @@ func (a *Agent) TaskPrepare(Command int, Info any, Message *map[string]string, C
 
 		case "socks clear":
 
-			/* TODO: send a queue of tasks to kill every socks proxy client that uses this proxy */
-
-			a.SocksSvrMtx.Lock()
-
-			for i := range a.SocksSvr {
-
-				/* close the server */
-				a.SocksSvr[i].Server.Close()
-
-				/* close every connection that the agent has with this socks proxy */
-				for client := range a.SocksSvr[i].Server.Clients {
-
-					/* close the client connection */
-					a.SocksClientClose(a.SocksSvr[i].Server.Clients[client])
-
-					/* make a new job */
-					var job = Job{
-						Command: COMMAND_SOCKET,
-						Data: []any{
-							SOCKET_COMMAND_CLOSE,
-							a.SocksSvr[i].Server.Clients[client],
-						},
-					}
-
-					/* append the job to the task queue */
-					a.AddJobToQueue(job)
-
-				}
-
-				/* remove the socks server from the array */
-				a.SocksSvr = append(a.SocksSvr[:i], a.SocksSvr[i+1:]...)
-
-			}
-
-			a.SocksSvrMtx.Unlock()
+			a.SocksCloseAll(true)
 
 			if Message != nil {
 				*Message = map[string]string{
@@ -2398,6 +2370,10 @@ func (a *Agent) TaskDispatch(RequestID uint32, CommandID uint32, Parser *parser.
 
 			a.Encryption.AESKey = Parser.ParseAtLeastBytes(32)
 			a.Encryption.AESIv = Parser.ParseAtLeastBytes(16)
+			if crypt.DemonUsesChaCha20(a.Encryption.AESIv) {
+				a.Encryption.ChaCha20Key = make([]byte, 32)
+				copy(a.Encryption.ChaCha20Key, a.Encryption.AESKey)
+			}
 
 			if Parser.CanIRead([]parser.ReadType{parser.ReadInt32, parser.ReadBytes, parser.ReadBytes, parser.ReadBytes, parser.ReadBytes, parser.ReadBytes, parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadInt64, parser.ReadInt32}) {
 				DemonID = Parser.ParseInt32()
@@ -3874,7 +3850,7 @@ func (a *Agent) TaskDispatch(RequestID uint32, CommandID uint32, Parser *parser.
 						a.RequestCompleted(RequestID)
 					}
 				} else {
-					logger.Debug(fmt.Sprintf("Agent: %x, Command: COMMAND_PROC - DEMON_COMMAND_PROC_CREATE, Invalid packet: %d", AgentID))
+					logger.Debug(fmt.Sprintf("Agent: %x, Command: COMMAND_PROC - DEMON_COMMAND_PROC_CREATE, Invalid packet", AgentID))
 				}
 
 				// TODO: can we expect more messages from this request?
@@ -4404,40 +4380,59 @@ func (a *Agent) TaskDispatch(RequestID uint32, CommandID uint32, Parser *parser.
 						ProcessID     = Parser.ParseInt32()
 						Type          = Parser.ParseInt32()
 						Impersonating = Parser.ParseInt32()
+						IntegrityRid  = 0
+						Integrity     = "?"
+						Label         = ""
 					)
+					if Parser.CanIRead([]parser.ReadType{parser.ReadInt32, parser.ReadBytes}) {
+						IntegrityRid = Parser.ParseInt32()
+						Label = Parser.ParseUTF16String()
+					}
+					if IntegrityRid <= SECURITY_MANDATORY_LOW_RID {
+						Integrity = "Low"
+					} else if IntegrityRid >= SECURITY_MANDATORY_MEDIUM_RID && IntegrityRid < SECURITY_MANDATORY_HIGH_RID {
+						Integrity = "Medium"
+					} else if IntegrityRid >= SECURITY_MANDATORY_HIGH_RID && IntegrityRid < SECURITY_MANDATORY_SYSTEM_RID {
+						Integrity = "High"
+					} else if IntegrityRid >= SECURITY_MANDATORY_SYSTEM_RID {
+						Integrity = "System"
+					}
+					if Label == "" {
+						Label = "-"
+					}
 
-					Array = append(Array, []any{TokenIndex, Handle, DomainAndUser, ProcessID, Type, Impersonating})
+					Array = append(Array, []any{TokenIndex, Handle, Label, DomainAndUser, ProcessID, Type, Integrity, Impersonating})
 
 					if len(DomainAndUser) > MaxString {
 						MaxString = len(DomainAndUser)
 					}
 				}
 
-				FmtString = fmt.Sprintf(" %%-4v  %%-6v  %%-%vv  %%-4v  %%-14v %%-4v\n", MaxString)
+				FmtString = fmt.Sprintf(" %%-4v  %%-6v  %%-12v  %%-%vv  %%-4v  %%-14v %%-10v %%-4v\n", MaxString)
 
 				if len(Array) > 0 {
-					Buffer += fmt.Sprintf(FmtString, " ID ", "Handle", "Domain\\User", "PID", "Type", "Impersonating")
-					Buffer += fmt.Sprintf(FmtString, "----", "------", "-----------", "---", "--------------", "-------------")
+					Buffer += fmt.Sprintf(FmtString, " ID ", "Handle", "Label", "Domain\\User", "PID", "Type", "Integrity", "Impersonating")
+					Buffer += fmt.Sprintf(FmtString, "----", "------", "------------", "-----------", "---", "--------------", "----------", "-------------")
 
 					for _, item := range Array {
 
-						if item[4] == 0x1 {
-							item[4] = "stolen"
-						} else if item[4] == 0x2 {
-							item[4] = "make (local)"
-						} else if item[4] == 0x3 {
-							item[4] = "make (network)"
+						if item[5] == 0x1 {
+							item[5] = "stolen"
+						} else if item[5] == 0x2 {
+							item[5] = "make (local)"
+						} else if item[5] == 0x3 {
+							item[5] = "make (network)"
 						} else {
-							item[4] = "unknown"
+							item[5] = "unknown"
 						}
 
-						if item[5] == win32.TRUE {
-							item[5] = "Yes"
+						if item[7] == win32.TRUE {
+							item[7] = "Yes"
 						} else {
-							item[5] = "No"
+							item[7] = "No"
 						}
 
-						Buffer += fmt.Sprintf(FmtString, item[0], item[1], item[2], item[3], item[4], item[5])
+						Buffer += fmt.Sprintf(FmtString, item[0], item[1], item[2], item[3], item[4], item[5], item[6], item[7])
 					}
 				} else {
 					Buffer = "The token vault is empty"
@@ -4586,6 +4581,19 @@ func (a *Agent) TaskDispatch(RequestID uint32, CommandID uint32, Parser *parser.
 
 				break
 
+			case DEMON_COMMAND_TOKEN_LABEL:
+				if Parser.CanIRead([]parser.ReadType{parser.ReadInt32, parser.ReadInt32, parser.ReadBytes}) {
+					ok := Parser.ParseInt32()
+					tokenID := Parser.ParseInt32()
+					label := Parser.ParseUTF16String()
+					if ok == win32.TRUE {
+						Output["Message"] = fmt.Sprintf("Labeled vault token %d as %q", tokenID, label)
+					} else {
+						Output["Message"] = fmt.Sprintf("Failed to label vault token %d", tokenID)
+					}
+				}
+				break
+
 			case DEMON_COMMAND_TOKEN_REMOVE:
 
 				if Parser.CanIRead([]parser.ReadType{parser.ReadInt32, parser.ReadInt32}) {
@@ -4723,7 +4731,7 @@ func (a *Agent) TaskDispatch(RequestID uint32, CommandID uint32, Parser *parser.
 							Output["Output"] = "\n" + Buffer
 							a.RequestCompleted(RequestID)
 						} else {
-							logger.Debug(fmt.Sprintf("Agent: %x, Command: COMMAND_TOKEN - DEMON_COMMAND_TOKEN_FIND_TOKENS, Invalid packet: %d", AgentID))
+							logger.Debug(fmt.Sprintf("Agent: %x, Command: COMMAND_TOKEN - DEMON_COMMAND_TOKEN_FIND_TOKENS, Invalid packet", AgentID))
 						}
 					} else {
 						Output["Type"] = typeError

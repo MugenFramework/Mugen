@@ -52,8 +52,8 @@ DWORD GetReflectiveLoaderOffset( PVOID ReflectiveLdrAddr )
     while ( FunctionCounter-- )
     {
         FunctionName = ( PCHAR )( ReflectiveLdrAddr + Rva2Offset( DEREF_32( AddrOfNames ), ReflectiveLdrAddr ) );
-        //                                  ReflectiveLoader                             KaynLoader
-        if ( HashStringA( FunctionName ) == 0xa6caa1c5 || HashStringA( FunctionName ) == 0xffe885ef )
+        // ReflectiveLoader  KaynLoader  MugenLoader
+        if ( HashStringA( FunctionName ) == 0xa6caa1c5 || HashStringA( FunctionName ) == 0xffe885ef || HashStringA( FunctionName ) == 0xc208c6f8 )
         {
             PRINTF( "FunctionName => %s\n", FunctionName );
             AddrOfFunctions =   ReflectiveLdrAddr + Rva2Offset( ExportDir->AddressOfFunctions, ReflectiveLdrAddr );

@@ -1516,6 +1516,48 @@ auto DemonCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
 
             SEND( Execute.InlineExecute( TaskID, "go", Path, Args, "default" ); )
         }
+        else if ( InputCommands[ 0 ].compare( "execute-assembly" ) == 0 )
+        {
+            if ( InputCommands.size() < 2 )
+            {
+                CONSOLE_ERROR( "Usage: execute-assembly <path> [args]" );
+                return false;
+            }
+
+            auto FileIdx = 1;
+            auto Fork    = false;
+            if ( InputCommands.size() > 2 && InputCommands[ 1 ].compare( "--fork" ) == 0 )
+            {
+                Fork    = true;
+                FileIdx = 2;
+            }
+
+            if ( InputCommands.size() <= FileIdx )
+            {
+                CONSOLE_ERROR( "Usage: execute-assembly [--fork] <path> [args]" );
+                return false;
+            }
+
+            auto File = InputCommands[ FileIdx ];
+            auto Args = QString();
+
+            if ( InputCommands.size() > (size_t)FileIdx + 1 )
+                Args = JoinAtIndex( commandline.split( " " ), FileIdx + 1 );
+
+            if ( ! QFile::exists( File ) )
+            {
+                CONSOLE_ERROR( "Couldn't find assembly file: " + File );
+                return false;
+            }
+
+            TaskID = DemonConsole->TaskInfo( Send, nullptr,
+                Fork ? "Tasked demon to execute-assembly (fork): " + File
+                     : "Tasked demon to execute-assembly: " + File );
+            CommandInputList[ TaskID ] = commandline;
+
+            if ( Send )
+                Execute.AssemblyInlineExecute( TaskID, File, Args, Fork );
+        }
         else if ( InputCommands[ 0 ].compare( "dotnet" ) == 0 )
         {
             if ( InputCommands.size() == 1 )
