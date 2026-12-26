@@ -159,7 +159,7 @@ The implant stays small: C2, filesystem, exec, pivot. New Linux tricks are ELF B
 
 ---
 
-## v0.3 - Go API + start replacing Havoc code
+## v0.3 - *The Girl Downstairs* — Go API + start replacing Havoc code
 
 > **Major goal**: begin progressively replacing the Havoc-inherited source code with 100% Mugen code. Drop Python in favor of Go for all API and modules.
 
@@ -229,4 +229,4 @@ Mugen release names are titles of romance manga.
 |---------|------|--------|
 | v0.1 | *The Fragrant Flower Blooms With Dignity* | Released |
 | v0.2 | *My Dress-Up Darling* | Released |
-| v0.3 | TBD | Planned |
+| v0.3 | *The Girl Downstairs* | In development (`develop/v0.3/the-girl-downstairs`) |
