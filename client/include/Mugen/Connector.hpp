@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QWebSocket>
 #include <QAbstractSocket>
+#include <QTimer>
 
 #include <Mugen/Packager.hpp>
 
@@ -17,6 +18,10 @@ namespace MugenNamespace
         QWebSocket*           Socket     = nullptr;
         Util::ConnectionInfo* Teamserver = nullptr;
         MugenSpace::Packager* Packager   = nullptr;
+        QTimer*                 Heartbeat  = nullptr;
+
+        void handleBinaryMessage( const QByteArray& Message );
+        void startHeartbeat();
 
     public:
         QString ErrorString = nullptr;

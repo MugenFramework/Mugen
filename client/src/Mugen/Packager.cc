@@ -90,44 +90,34 @@ const int Util::Packager::Loot::Remove              = 0x3;
 
 using MugenNamespace::UserInterface::Widgets::ScriptManager;
 
-Util::Packager::PPackage Packager::DecodePackage( const QString& Package )
+Util::Packager::PPackage Packager::DecodePackage( const QByteArray& Package )
 {
-    auto FullPackage    = new Util::Packager::Package;
-    auto PackageObject  = QJsonObject();
-    auto JsonData       = QJsonDocument::fromJson( Package.toUtf8() );
+    auto JsonData = QJsonDocument::fromJson( Package );
 
-    if ( JsonData.isEmpty() )
+    if ( JsonData.isEmpty() || !JsonData.isObject() )
     {
-        spdlog::critical( "Invalid json" );
+        spdlog::warn( "Invalid teamserver JSON ({} bytes)", Package.size() );
         return nullptr;
     }
 
-    if ( JsonData.isObject() )
+    auto FullPackage   = new Util::Packager::Package;
+    auto PackageObject = JsonData.object();
+    auto HeadObject    = PackageObject[ "Head" ].toObject();
+    auto BodyObject    = PackageObject[ "Body" ].toObject();
+
+    FullPackage->Head.Event = HeadObject[ "Event" ].toInt();
+    FullPackage->Head.Time  = HeadObject[ "Time" ].toString().toStdString();
+    FullPackage->Head.User  = HeadObject[ "User" ].toString().toStdString();
+
+    FullPackage->Body.SubEvent = BodyObject[ "SubEvent" ].toInt();
+
+    if ( BodyObject[ "Info" ].isObject() )
     {
-        PackageObject = JsonData.object();
-
-        auto HeadObject = PackageObject[ "Head" ].toObject();
-        auto BodyObject = PackageObject[ "Body" ].toObject();
-
-        FullPackage->Head.Event = HeadObject[ "Event" ].toInt();
-        FullPackage->Head.Time = HeadObject[ "Time" ].toString().toStdString();
-        FullPackage->Head.User = HeadObject[ "User" ].toString().toStdString();
-
-        FullPackage->Body.SubEvent = BodyObject[ "SubEvent" ].toInt();
-
-        if ( BodyObject[ "Info" ].isObject() )
+        for ( const QString& key : BodyObject[ "Info" ].toObject().keys() )
         {
-            foreach( const QString& key, BodyObject[ "Info" ].toObject().keys() )
-            {
-                FullPackage->Body.Info[ key.toStdString() ] = BodyObject[ "Info" ].toObject().value( key ).toString().toStdString();
-            }
+            FullPackage->Body.Info[ key.toStdString() ] =
+                BodyObject[ "Info" ].toObject().value( key ).toString().toStdString();
         }
-
-    }
-    else
-    {
-        auto object = QJsonDocument( JsonData ).toJson().toStdString();
-        spdlog::critical( "Is not an Object: {}", object );
     }
 
     return FullPackage;
