@@ -9,8 +9,8 @@
    - Disables Demon **Indirect Syscall** and **Stack Duplication** (Crystal Palace provides these)
    - Sets compile flag `DEMON_CRYSTAL_PALACE_COMPAT` (Kernel32 and runtime modules resolve via `GetProcAddress` for IAT hooks)
 3. Generate the payload. The teamserver writes:
-   - `your.bin` — full shellcode (Artifact Kit stub + Demon DLL)
-   - `your.core.dll` — raw Demon DLL only
+   - `your.bin` - full shellcode (Artifact Kit stub + Demon DLL)
+   - `your.core.dll` - raw Demon DLL only
 
 The build log prints the **artifact stub size** (bytes). Use that as the `skip=` offset when stripping the loader manually:
 

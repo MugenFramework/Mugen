@@ -159,7 +159,7 @@ The implant stays small: C2, filesystem, exec, pivot. New Linux tricks are ELF B
 
 ---
 
-## v0.3 - *The Girl Downstairs* — Go API + start replacing Havoc code
+## v0.3 - *The Girl Downstairs* - Go API + start replacing Havoc code
 
 > **Major goal**: begin progressively replacing the Havoc-inherited source code with 100% Mugen code. Drop Python in favor of Go for all API and modules.
 

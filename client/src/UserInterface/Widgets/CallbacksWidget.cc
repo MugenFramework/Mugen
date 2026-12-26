@@ -92,17 +92,17 @@ static QToolButton* iconButton( QWidget* parent, const QIcon& icon, const QStrin
 
 static QString dash( const QString& v )
 {
-    return v.trimmed().isEmpty() ? QString( "—" ) : v;
+    return v.trimmed().isEmpty() ? QString( " - " ) : v;
 }
 
 static QString formatKillDate( quint64 ticks )
 {
     if ( ticks == 0 )
-        return QString( "—" );
+        return QString( " - " );
     const quint64 UNIX_TIME_START  = 0x019DB1DED53E8000ULL;
     const quint64 TICKS_PER_SECOND = 10000000ULL;
     if ( ticks < UNIX_TIME_START )
-        return QString( "—" );
+        return QString( " - " );
     auto epoch = ( ticks - UNIX_TIME_START ) / TICKS_PER_SECOND;
     return QDateTime::fromSecsSinceEpoch( (qint64)epoch, Qt::UTC ).toString( "yyyy-MM-dd HH:mm UTC" );
 }
@@ -110,7 +110,7 @@ static QString formatKillDate( quint64 ticks )
 static QString formatWorkingHours( quint32 packed )
 {
     if ( ( ( packed >> 22 ) & 1 ) != 1 )
-        return QString( "—" );
+        return QString( " - " );
     auto sh = ( packed >> 17 ) & 0b011111;
     auto sm = ( packed >> 11 ) & 0b111111;
     auto eh = ( packed >>  6 ) & 0b011111;

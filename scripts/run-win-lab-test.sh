@@ -39,5 +39,5 @@ if [[ -f "$RESULT_HOST" ]]; then
   cat "$RESULT_HOST"
 else
   win_lab_guest_run "type C:\\Users\\Public\\mugen-lab-result.txt" 2>/dev/null || \
-    echo "[!] Pas de $RESULT_HOST — vérifie C:\\Users\\Public\\mugen-lab-result.txt dans la VM."
+    echo "[!] Pas de $RESULT_HOST - vérifie C:\\Users\\Public\\mugen-lab-result.txt dans la VM."
 fi

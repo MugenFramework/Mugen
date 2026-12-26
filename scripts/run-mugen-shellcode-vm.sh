@@ -10,8 +10,8 @@ cp -f "$REPO/payloads/ArtifactKit/default.x64.bin" "$REPO/payloads/ArtifactKit/m
 
 if [[ -x "$HOME/koshmare/Xayah/scripts/run-vm-agent-test.sh" ]]; then
   echo "[*] Lancement run-vm-agent-test.sh (shellcode Xayah + C2 lab)..."
-  bash "$HOME/koshmare/Xayah/scripts/run-vm-agent-test.sh" || echo "[!] E2E agent échoué — vérifie teamserver :40056 et VM."
+  bash "$HOME/koshmare/Xayah/scripts/run-vm-agent-test.sh" || echo "[!] E2E agent échoué - vérifie teamserver :40056 et VM."
 else
-  echo "[*] Pas de run-vm-agent-test.sh — lab stubs seulement."
+  echo "[*] Pas de run-vm-agent-test.sh - lab stubs seulement."
   bash "$REPO/scripts/run-win-lab-test.sh" 2>/dev/null || true
 fi

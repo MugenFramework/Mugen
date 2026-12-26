@@ -107,7 +107,7 @@ win_lab_bootstrap_password_gui() {
   if [[ -f "$SHARE_HOST/mugen-guestcontrol-ready.txt" ]] && grep -q ok "$SHARE_HOST/mugen-guestcontrol-ready.txt"; then
     echo "[+] Marqueur hôte share OK"
   else
-    echo "[!] Marqueur share absent — vérifie UAC / X: dans la VM." >&2
+    echo "[!] Marqueur share absent - vérifie UAC / X: dans la VM." >&2
     VBoxManage controlvm "$VM_NAME" screenshotpng /tmp/mugen-gc-bootstrap-fail.png 2>/dev/null || true
     return 1
   fi
@@ -133,7 +133,7 @@ win_lab_ensure_guestcontrol() {
     return 0
   fi
 
-  echo "[*] guestcontrol indisponible — bootstrap MDP..."
+  echo "[*] guestcontrol indisponible - bootstrap MDP..."
   if win_lab_bootstrap_password_gui; then
     mkdir -p "$(dirname "$host_marker")"
     date -Iseconds >"$host_marker"
@@ -142,7 +142,7 @@ win_lab_ensure_guestcontrol() {
   fi
 
   cat >&2 <<EOF
-[!] Bootstrap auto échoué — une fois manuellement dans la VM (30 s) :
+[!] Bootstrap auto échoué - une fois manuellement dans la VM (30 s) :
     1. Win+R, coller la ligne de scripts/win-lab-bootstrap-run.txt
     2. Valider UAC « Oui »
     3. Relancer : bash scripts/win-lab-bootstrap-guestcontrol.sh

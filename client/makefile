@@ -6,7 +6,7 @@ endif
 
 all:
 	@ mkdir build; cd build; cmake ..
-	@ if [ -d "Modules" ]; then echo "Modules installed"; else echo "[!] Modules not found — clone MugenFramework/Modules into Modules"; fi
+	@ if [ -d "Modules" ]; then echo "Modules installed"; else echo "[!] Modules not found - clone MugenFramework/Modules into Modules"; fi
 	@ cmake --build build -- -j 4
 
 clean:
