@@ -8,7 +8,8 @@
 #include <exception>
 
 namespace {
-constexpr int kHeartbeatIntervalMs = 30 * 60 * 1000; // 30 minutes
+// Many reverse proxies idle-timeout near 60s; ping more often than that.
+constexpr int kHeartbeatIntervalMs = 45 * 1000;
 }
 
 Connector::Connector( Util::ConnectionInfo* ConnectionInfo )
