@@ -159,57 +159,56 @@ The implant stays small: C2, filesystem, exec, pivot. New Linux tricks are ELF B
 
 ---
 
-## v0.3 - *The Girl Downstairs* - Go API + start replacing Havoc code
+## v0.3 - *The Girl Downstairs* (in development)
 
-> **Major goal**: begin progressively replacing the Havoc-inherited source code with 100% Mugen code. Drop Python in favor of Go for all API and modules.
+Branch: `develop/v0.3/the-girl-downstairs`
 
-### API - Python -> Go migration
+**North star (agreed): operational trust** - client stable on long engagements, teamserver auth you can expose, multi-operator visibility in the UI.
 
-- [ ] **Drop Python API** - full deprecation of the `mugen` Python module and `import havoc` compatibility
-- [ ] **Go module API** - new Go API: plugins compiled as `.so` loaded dynamically by the teamserver, or native embedded modules
-- [ ] **Port existing modules** - rewrite current Python modules in Go (SituationalAwareness, persistence, privesc)
-- [ ] **Go plugin SDK** - documentation and stable interface for writing Mugen modules in Go
+**Release tag v0.3.0 when:** no known P0 client crash paths (connect, heavy sessions, overnight idle); documented demo script (teamserver + client + check-in); Windows lab reproducible; site/docs in sync; `MugenFramework/Modules` Python still works with a documented Go module path. Non-blockers may ship in v0.3.x.
 
-### Client UI refactor (exploratory)
+**Explicitly out of v0.3:** macOS agent; removing the Python API (deprecation only).
 
-- [ ] **Sidebar navigation** - replace the current mini-navbar with a persistent left sidebar for primary sections (sessions, callbacks, resource manager, loot, script manager, etc.); top navbar kept but stripped down to Mugen menu, theme toggle, and About only; improves discoverability and reduces navbar clutter - *idea to be refined*
+### Tier A - target v0.3.0
 
-### Client stability
+**Client stability** (branch `fix/client-websocket-stability`)
 
-- [ ] **WebSocket heartbeat** - 30-minute Qt timer that sends a ping to the teamserver to prevent idle WebSocket disconnects (reverse proxy / server-side timeout); inherited Havoc client has no keepalive mechanism
-- [ ] **Null-safety in packet handler** - check that `Packager` is initialized before dispatching a received packet; a race between connect and the first server message crashes the client
-- [ ] **Package memory management** - `DecodePackage` allocates with `new`; the result is never freed after `DispatchPackage` returns; fix the leak and add the delete in the handler
-- [ ] **Exception wrappers in WebSocket handlers** - `binaryMessageReceived` and `connected` have no try/catch; a malformed packet or any exception in the dispatch chain crashes the client; wrap in try/catch and log instead
+- [ ] **WebSocket heartbeat** - 30-minute WebSocket ping
+- [ ] **Packager ready before dispatch** - `Packager` constructed before `Socket->open()`
+- [ ] **DecodePackage lifecycle** - caller frees packages after `DispatchPackage`; invalid JSON does not leak
+- [ ] **Exception boundaries** - `connected` and binary dispatch wrapped; invalid frames logged, not fatal
 
-### Security hardening
+**Operator / teamserver security**
 
-- [ ] **Per-IP brute-force protection** - exponential backoff on failed auth attempts (per IP, not per username to avoid lockouts), auto-decay after inactivity, memory-only; closes the raw WebSocket bruteforce gap
-- [ ] **Per-session unique key exchange** - replace the inherited static/fingerprinted Havoc KEX with a per-agent HMAC-based derivation + HKDF key expansion; eliminates the static network signature shared across all Demon agents
+- [ ] **Per-IP auth backoff** - exponential delay on failed logins (memory-only, decay on idle)
+- [ ] **Operator password storage** - KDF + migration away from raw SHA3 in `.yaotl`
+- [ ] **HTTP listener audit** - agent-facing handlers (auth, sizing, errors)
 
-### Progressive Havoc code replacement
+**Quality and onboarding**
 
-- [ ] **Audit of inherited code** - identify and document all parts of the codebase that remain unmodified Havoc code
-- [ ] **Teamserver refactoring** - replace inherited handlers and data structures with a 100% Mugen architecture
-- [ ] **Demon agent protocol** - document and stabilize the Demon binary protocol to enable a clean reimplementation
-- [ ] **Demon flat PIC agent** - single position-independent blob for the full implant (no PE import table at rest, RIP-relative); see `payloads/Demon/docs/PIC.md` items 2–5
+- [x] **Teamserver CI** - GitHub Actions `make ts-test`
+- [ ] **E2E demo script** - start teamserver, connect client, build payload, expect check-in
+- [ ] **Docs pass** - mugenframework.github.io matches v0.3 scope
 
-### New agents
+### Tier B - v0.3.0 preferred, else v0.3.1
 
-- [ ] **macOS agent** - Mach-O implant in C/ObjC, launchd persistence, Keychain access, TCC bypass primitives
-- [ ] **Cross-platform shellcode stager** - minimal HTTP stager (~1KB) for Linux and macOS
+- [ ] **Operator attribution** - who sent each line in shared consoles
+- [ ] **Operator presence** - who is on which agent (awareness only)
+- [ ] **Agent timeline** - per-agent task history view for after-action review
+- [ ] **Sidebar navigation** - persistent left rail (Sessions, Ops, Resources, Scripts)
+- [ ] **Flat PIC Demon** - single blob without PE import directory at rest (`payloads/Demon/docs/PIC.md`)
+- [ ] **Per-session key exchange** - replace static Havoc KEX fingerprint (plan breaking change / profile version)
 
-### Infrastructure
+### Tier C - v0.3.x
 
-- [ ] **Docker packaging** - `docker-compose up` to start a full teamserver + redirector stack
-- [ ] **One-line install script** - `curl | bash` installer for Debian/Ubuntu/Arch/Kali
-- [x] **CI/CD pipeline (teamserver)** - GitHub Actions: `make ts-test` on every PR/push (`pkg/profile/yaotl` excluded); full client build in CI remains v0.3
-- [ ] **Integration tests** - end-to-end automated: start teamserver, connect client, generate payload, verify check-in
-- [ ] **Documentation site** - operator manual, Go API reference, module writing guide
-
-### Extensibility
-
-- [ ] **External agent SDK** - documented protocol + Go library for implementing a custom agent
-- [ ] **gRPC transport** - alternative to WebSocket for client-server communication
+- [ ] **Go module MVP** - plugin loader + thin SDK + one ported module; Python stays default until parity
+- [ ] **Cross-platform HTTP stager** - generalize Tengu stager pattern for Linux/macOS labs
+- [ ] **Multi-teamserver** - one client, multiple connections
+- [ ] **Docker compose lab stack** and **install script**
+- [ ] **Client CI** on PR
+- [ ] **External agent SDK (MVP)** - protocol doc + hello-agent Go skeleton
+- [ ] **gRPC transport** - spike or automation-only preview; Qt stays on WebSocket
+- [ ] **Demon protocol document** - stable framing spec for reimplementation
 
 ---
 
