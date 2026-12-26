@@ -4,7 +4,7 @@
 
 | Layer | PIC? | Notes |
 |-------|------|--------|
-| **Loader stub** (`payloads/Shellcode/`) | Yes | Built with `Scripts/Linker.ld`, `-nostdlib`, hashed API resolution — no import table in the stub. |
+| **Loader stub** (`payloads/Shellcode/`) | Yes | Built with `Scripts/Linker.ld`, `-nostdlib`, hashed API resolution - no import table in the stub. |
 | **Demon core** (reflective DLL) | Partial | Built with `-DSHELLCODE`; still a PE image mapped by the stub (IAT resolved at map time). |
 
 Full shellcode output = **`stub || demon.dll`** (see teamserver shellcode build and Artifact Kit).

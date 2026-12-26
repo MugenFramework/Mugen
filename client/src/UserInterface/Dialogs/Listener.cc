@@ -384,7 +384,7 @@ NewListener::NewListener( QDialog* Dialog )
     ButtonUriGroupClear->setText(QCoreApplication::translate("ListenerWidget", "Clear", nullptr));
     LabelUris->setText(QCoreApplication::translate("ListenerWidget", "Uris:", nullptr));
     LabelHostHeader->setText(QCoreApplication::translate("ListenerWidget", "Host header (domain fronting):", nullptr));
-    InputHostHeader->setPlaceholderText( "e.g. cdn.cloudfront.net — wire Host; Hosts stays your redirector/C2" );
+    InputHostHeader->setPlaceholderText( "e.g. cdn.cloudfront.net - wire Host; Hosts stays your redirector/C2" );
     CheckEnableProxy->setText(QCoreApplication::translate("ListenerWidget", "Enable Proxy connection", nullptr));
     ButtonHeaderGroupClear->setText(QCoreApplication::translate("ListenerWidget", "Clear", nullptr));
     LabelHeaders->setText(QCoreApplication::translate("ListenerWidget", "Headers:", nullptr));

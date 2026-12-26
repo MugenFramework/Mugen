@@ -81,7 +81,7 @@ for i in $(seq 1 24); do
   sleep 5
 done
 
-echo "[5/5] ÉCHEC — pas de Demon (Magic=$DEMON_MAGIC) dans $DB"
+echo "[5/5] ÉCHEC - pas de Demon (Magic=$DEMON_MAGIC) dans $DB"
 sqlite3 "$DB" "SELECT AgentID, Hostname, ProcessName, MagicValue, LastCallIn FROM TS_Agents;" 2>/dev/null || true
 tail -30 "$LOOT_LOG" 2>/dev/null || tail -30 /tmp/mugen-demon-lab.log 2>/dev/null || true
 echo "Capture VM: /tmp/mugen-demon-vm.png"

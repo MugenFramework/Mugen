@@ -7,7 +7,7 @@ set LAB_PASS=XayahLab!123
 
 net user %LAB_USER% %LAB_PASS%
 if errorlevel 1 (
-  echo ECHEC net user — lancer en administrateur.
+  echo ECHEC net user - lancer en administrateur.
   exit /b 1
 )
 net user %LAB_USER% /expires:never

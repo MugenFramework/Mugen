@@ -26,7 +26,7 @@ func handleTenguAgent(Teamserver agent.TeamServer, Header agent.Header, External
 
 		// Decrypt incoming body if the agent has a ChaCha20 key.
 		// The key is persisted in SQLite; after a teamserver restart a missing key
-		// used to skip decrypt, fail the parse, and still refresh health — so the
+		// used to skip decrypt, fail the parse, and still refresh health - so the
 		// session looked alive while jobs never reached COMMAND_GET_JOB.
 		if len(Agent.Encryption.ChaCha20Key) == 32 {
 			decrypted, ok := agent.TenguDecrypt(Agent.Encryption.ChaCha20Key, Header.Data)
