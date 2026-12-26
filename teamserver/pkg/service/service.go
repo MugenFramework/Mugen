@@ -240,6 +240,9 @@ func (s *Service) dispatch(response map[string]map[string]any, client *ClientSer
 						var TaskJob = agent.Job{
 							Payload: Command,
 						}
+						if tid, ok := response["Body"]["TaskID"].(string); ok {
+							TaskJob.TaskID = tid
+						}
 
 						s.Data.ServerAgents.Agents[index].AddJobToQueue(TaskJob)
 
@@ -417,6 +420,16 @@ func (s *Service) dispatch(response map[string]map[string]any, client *ClientSer
 				pk := events.Demons.DemonOutput(AgentID, agent.MUGEN_CONSOLE_MESSAGE, string(out))
 				s.Teamserver.EventAppend(pk)
 				s.Teamserver.EventBroadcast("", pk)
+			}
+
+			{
+				text := map[string]string{}
+				for _, key := range []string{"Type", "Message", "Output"} {
+					if v, ok := Callback[key].(string); ok {
+						text[key] = v
+					}
+				}
+				s.Teamserver.ServiceAgentOutput(AgentID, text)
 			}
 
 			break

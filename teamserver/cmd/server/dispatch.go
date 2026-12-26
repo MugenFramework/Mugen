@@ -454,8 +454,10 @@ func (t *Teamserver) DispatchEvent(pk packager.Package) {
 									return
 
 								} else {
-									// Send command to agent service
-									a.SendTask(pk.Body.Info, t.Agents.Agents[i].ToMap())
+									// Send command to agent service (no Agent.ToMap — breaks service JSON)
+									a.SendTask(pk.Body.Info, map[string]any{
+										"NameID": t.Agents.Agents[i].NameID,
+									})
 
 									// log agent input
 									logr.LogrInstance.AddAgentInput(a.Name, pk.Body.Info["DemonID"].(string), pk.Head.User, pk.Body.Info["TaskID"].(string), pk.Body.Info["CommandLine"].(string), time.Now().UTC().Format("02/01/2006 15:04:05"))

@@ -417,6 +417,12 @@ func (t *Teamserver) AgentConsole(AgentID string, CommandID int, Output map[stri
 	}
 }
 
+// ServiceAgentOutput updates task history when a third-party handler reports output.
+func (t *Teamserver) ServiceAgentOutput(agentID string, callback map[string]string) {
+	taskID := t.currentTaskID(agentID)
+	t.noteTaskConsole(taskID, callback)
+}
+
 func (t *Teamserver) currentTaskID(agentID string) string {
 	if val, ok := t.CurrentTaskID.Load(agentID); ok {
 		if taskID, ok := val.(string); ok {

@@ -26,6 +26,7 @@ type Teamserver interface {
 	EventBroadcast(FromUser string, pk packager.Package)
 	SendEvent(id string, pk packager.Package) error
 	TaskMarkSent(jobs []agent.Job)
+	ServiceAgentOutput(agentID string, callback map[string]string)
 }
 
 type ConfigService struct {

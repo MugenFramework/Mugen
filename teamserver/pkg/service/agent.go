@@ -10,6 +10,20 @@ import (
     "Mugen/pkg/utils"
 )
 
+// wireServiceAgentInfo is the only agent identity the Xayah service handler needs.
+// Never pass agent.Agent.ToMap() on the service WebSocket (structs.Map embeds funcs).
+func wireServiceAgentInfo(agentInfo any, fallbackAgentID int) map[string]any {
+	if m, ok := agentInfo.(map[string]any); ok {
+		if id, ok := m["NameID"].(string); ok && id != "" {
+			return map[string]any{"NameID": id}
+		}
+	}
+	if fallbackAgentID != 0 {
+		return map[string]any{"NameID": fmt.Sprintf("%08x", fallbackAgentID)}
+	}
+	return map[string]any{}
+}
+
 type CommandParam struct {
     Name       string `json:"Name"`
     IsFilePath bool   `json:"IsFilePath"`
@@ -65,6 +79,10 @@ func (a *AgentService) Json() string {
 }
 
 func (a *AgentService) SendTask(Command map[string]interface{}, AgentInfo any) {
+	wire := wireServiceAgentInfo(AgentInfo, 0)
+	if id, ok := Command["DemonID"].(string); ok && id != "" {
+		wire = map[string]any{"NameID": id}
+	}
 
     var AgentRequest = map[string]map[string]interface{}{
         "Head": {
@@ -72,7 +90,7 @@ func (a *AgentService) SendTask(Command map[string]interface{}, AgentInfo any) {
         },
         "Body": {
             "Type":    BodyAgentTask,
-            "Agent":   AgentInfo,
+            "Agent":   wire,
             "Command": Command,
             "Task":    "Add",
         },
@@ -101,7 +119,7 @@ func (a *AgentService) SendResponse(AgentInfo any, Header agent.Header) []byte {
             },
             "Body": {
                 "Type":        BodyAgentResponse,
-                "Agent":       AgentInfo,
+                "Agent":       wireServiceAgentInfo(AgentInfo, Header.AgentID),
                 "RandID":      randID,
                 "AgentHeader": header,
                 "Response":    base64.StdEncoding.EncodeToString(Header.Data.Buffer()),

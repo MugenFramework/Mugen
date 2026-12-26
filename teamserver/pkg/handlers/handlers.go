@@ -333,7 +333,11 @@ func handleServiceAgent(Teamserver agent.TeamServer, Header agent.Header, Extern
 
 	Agent = Teamserver.AgentInstance(Header.AgentID)
 	if Agent != nil {
-		AgentData = Agent.ToMap()
+		// Service handlers only need a stable id; full Agent.ToMap() can include
+		// non-JSON types (funcs) and breaks the service WebSocket on later callbacks.
+		AgentData = map[string]any{
+			"NameID": fmt.Sprintf("%08x", Header.AgentID),
+		}
 	}
 	
 	// Update Callback time
