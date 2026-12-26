@@ -101,6 +101,8 @@ func (t *Teamserver) Start() {
 			return
 		}
 
+		configureOperatorWebSocket(WebSocket)
+
 		t.Clients.Store(ClientID,
 			&Client{
 				Username:      "",
@@ -653,6 +655,10 @@ func (t *Teamserver) handleRequest(id string) {
 	}
 
 	pk := client.Packager.CreatePackage(string(NewClient))
+	if !operatorPackageValid(pk) {
+		t.closeUnauthenticatedClient(id, client, "invalid login JSON")
+		return
+	}
 
 	if t.Profile != nil {
 		var found = false
@@ -750,10 +756,15 @@ func (t *Teamserver) handleRequest(id string) {
 		}
 
 		pk := client.Packager.CreatePackage(string(EventPackage))
+		if !operatorPackageValid(pk) {
+			logger.Warn("Ignored invalid operator package from " + colors.Blue(client.Username))
+			continue
+		}
+
 		pk.Head.Time = time.Now().Format("02/01/2006 15:04:05")
 
 		t.EventAppend(pk)
-		t.DispatchEvent(pk)
+		t.dispatchOperatorEvent(pk)
 	}
 }
 
