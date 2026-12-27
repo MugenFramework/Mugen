@@ -18,6 +18,28 @@
 
 #include <sstream>
 
+namespace {
+
+QString normalizeTlsFingerprint( const QString& fp )
+{
+    return fp.trimmed().toUpper();
+}
+
+bool teamserverTlsLoginMatches( const Util::Packager::PPackage& Package )
+{
+    const auto it = Package->Body.Info.find( "TeamserverTLS" );
+    if ( it == Package->Body.Info.end() || it->second.empty() )
+        return true;
+
+    const QString observed = normalizeTlsFingerprint( MugenX::Teamserver.TLSFingerprint );
+  const QString claimed  = normalizeTlsFingerprint( QString::fromStdString( it->second ) );
+    if ( observed.isEmpty() )
+        return true;
+    return observed == claimed;
+}
+
+} // namespace
+
 #include <QScrollBar>
 #include <QByteArray>
 #include <QJsonArray>
@@ -199,6 +221,16 @@ bool Packager::DispatchInitConnection( Util::Packager::PPackage Package )
     {
         case Util::Packager::InitConnection::Success:
         {
+            if ( !teamserverTlsLoginMatches( Package ) ) {
+                MessageBox(
+                    "Teamserver TLS mismatch",
+                    "The teamserver TLS fingerprint in the login response does not match the certificate presented on this connection.",
+                    QMessageBox::Critical );
+                if ( MugenX::Connector )
+                    MugenX::Connector->Disconnect();
+                return true;
+            }
+
             if ( MugenApplication->ClientInitConnect ) {
                 if ( ! MugenApplication->MugenAppUI.isVisible() ) {
                     MugenApplication->MugenAppUI.setupUi( MugenApplication->MugenMainWindow );

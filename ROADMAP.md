@@ -202,7 +202,7 @@ Branch: `develop/v0.3/the-girl-downstairs`
 - [x] **Per-IP auth backoff** - failed operator logins (memory-only, decay; `operator_auth_backoff.go`)
 - [x] **Operator password storage** - `PasswordKDF` (Argon2id over SHA3 login hash); legacy `Password` plaintext still works; `mugen operator hash-password`
 - [x] **HTTP listener audit** - [`docs/security/http-listener-audit.md`](docs/security/http-listener-audit.md) (camouflage, sizes, errors, rate limit 180/min/IP); [`reverse-proxy-agent.md`](docs/operations/reverse-proxy-agent.md) (XFF / `BehindRedir`)
-- [ ] **Per-session operator KEX** - **`PinTeamserverTLS` + `ObservedTeamserverTLS`** + login `TeamserverTLS` (v0.3.0) ; échange de clés applicatif par session reste ouvert
+- [ ] **Per-session operator KEX** - pinning TLS profil + vérif client `TeamserverTLS` livrés (v0.3.0) ; échange de clés applicatif par session reste ouvert
 
 **Teamserver reliability (multi-operator)** - no silent task loss
 

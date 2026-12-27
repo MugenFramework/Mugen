@@ -166,3 +166,61 @@ func TestOperatorWebSocketLogin_e2e(t *testing.T) {
 
 	_ = conn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""))
 }
+
+func TestOperatorWebSocketLogin_teamserverTLSInSuccess(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	const fp = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
+
+	database, err := db.DatabaseNew(t.TempDir() + "/tls-e2e.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ts := &Teamserver{
+		DB:                       database,
+		Profile:                  testOperatorProfile("s3cret"),
+		OperatorAuthBackoff:      newOperatorAuthBackoff(),
+		TeamserverTLSFingerprint: fp,
+	}
+
+	engine := gin.New()
+	engine.GET("/mugen/", func(c *gin.Context) {
+		ws, err := (&websocket.Upgrader{}).Upgrade(c.Writer, c.Request, nil)
+		if err != nil {
+			return
+		}
+		configureOperatorWebSocket(ws)
+		id := "tls01"
+		ts.Clients.Store(id, &Client{
+			Connection: ws,
+			GlobalIP:   "127.0.0.1:44001",
+			Packager:   packager.NewPackager(),
+		})
+		go ts.handleRequest(id)
+	})
+
+	srv := httptest.NewServer(engine)
+	defer srv.Close()
+
+	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"/mugen/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	if err := conn.WriteMessage(websocket.BinaryMessage, operatorLoginJSON("alice", auth.OperatorSha3Hex("s3cret"))); err != nil {
+		t.Fatal(err)
+	}
+	_, resp, err := conn.ReadMessage()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pk packager.Package
+	if err := json.Unmarshal(resp, &pk); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := pk.Body.Info["TeamserverTLS"].(string)
+	if got != fp {
+		t.Fatalf("TeamserverTLS = %q want %q", got, fp)
+	}
+}
