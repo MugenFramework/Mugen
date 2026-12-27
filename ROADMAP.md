@@ -213,8 +213,8 @@ Branch: `develop/v0.3/the-girl-downstairs`
 
 **Persistence and migrations**
 
-- [ ] **Versioned DB schema** - explicit schema version; automatic migrate where safe
-- [ ] **Backup before migrate** - teamserver `data/` snapshot hook or documented procedure
+- [x] **Versioned DB schema** - `TS_Meta.schema_version` + `SchemaVersionCurrent` (`pkg/db/schema.go`); legacy → v1 migrate
+- [x] **Backup before migrate** - auto `*.pre-migrate-*.bak` on upgrade + [`docs/operations/db-migrate.md`](docs/operations/db-migrate.md)
 - [ ] **v0.2 gap closure** - notes/tags migration story; Tengu ChaCha20 re-check-in documented in upgrade notes
 
 **Quality**
