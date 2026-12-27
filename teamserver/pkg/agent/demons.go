@@ -74,14 +74,15 @@ func (a *Agent) TeamserverTaskPrepare(Command string, Console func(AgentID strin
 			switch Commands[1] {
 
 			case "list":
-				if len(a.JobQueue) > 0 {
+				queued := a.QueuedJobsSnapshot()
+				if len(queued) > 0 {
 					var ListTable string
 
 					ListTable += "\n"
 					ListTable += fmt.Sprintf(" %-8s  %-19s  %-8s  %s\n", "Task ID", "Created", "Size", "Command")
 					ListTable += fmt.Sprintf(" %-8s  %-19s  %-8s  %s\n", "-------", "-------", "----", "-------")
 
-					for _, task := range a.JobQueue {
+					for _, task := range queued {
 						var (
 							Payload = BuildPayloadMessage([]Job{task}, a.Encryption.AESKey, a.Encryption.AESIv)
 							Size    = common.ByteCountSI(int64(len(Payload)))
@@ -103,9 +104,8 @@ func (a *Agent) TeamserverTaskPrepare(Command string, Console func(AgentID strin
 				break
 
 			case "clear":
-				if len(a.JobQueue) > 0 {
-					var Jobs = len(a.JobQueue)
-					a.JobQueue = nil
+				if n := a.ClearJobQueue(); n > 0 {
+					var Jobs = n
 					Console(a.NameID, map[string]string{
 						"Type":    "Good",
 						"Message": fmt.Sprintf("Cleared task queue [%v]", Jobs),

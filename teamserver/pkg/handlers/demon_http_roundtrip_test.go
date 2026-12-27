@@ -100,7 +100,7 @@ func TestDemonHTTPGetJob_deliversQueuedTask(t *testing.T) {
 	if len(ts.sentJobs) != 1 || ts.sentJobs[0].TaskID != taskID {
 		t.Fatalf("sent jobs: %+v", ts.sentJobs)
 	}
-	if len(a.JobQueue) != 0 {
-		t.Fatalf("job should be dequeued, queue len=%d", len(a.JobQueue))
+	if a.HasQueuedJobs() {
+		t.Fatal("job should be dequeued")
 	}
 }

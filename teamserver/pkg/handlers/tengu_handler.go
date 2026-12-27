@@ -52,7 +52,7 @@ func handleTenguAgent(Teamserver agent.TeamServer, Header agent.Header, External
 		if Command == agent.COMMAND_GET_JOB {
 			// Agent is polling for jobs.
 			var payload []byte
-			if len(Agent.JobQueue) == 0 {
+			if !Agent.HasQueuedJobs() {
 				noJob := []agent.Job{{Command: agent.COMMAND_NOJOB}}
 				payload = agent.BuildTenguMessage(noJob)
 			} else {

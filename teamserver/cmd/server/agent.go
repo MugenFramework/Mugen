@@ -213,9 +213,31 @@ func (t *Teamserver) AgentUpdate(agent *agent.Agent) {
 func (t *Teamserver) Died(Agent *agent.Agent) {
 	Agent.SocksCloseAll(false)
 	Agent.Active = false
+	Agent.ClearJobQueue()
+	t.failOpenTasksForAgent(Agent)
 	t.UnlinkFromAll(Agent)
 	t.EventAgentMark(Agent.DisplayID, "Dead")
 	t.AgentUpdate(Agent)
+}
+
+func (t *Teamserver) failOpenTasksForAgent(ag *agent.Agent) {
+	if t.DB == nil || ag == nil {
+		return
+	}
+	now := time.Now().UTC().Format("02/01/2006 15:04:05")
+	seen := make(map[string]struct{})
+	for _, id := range []string{ag.NameID, ag.DisplayID} {
+		if id == "" {
+			continue
+		}
+		for _, taskID := range t.DB.TaskFailOpenForAgent(id, now) {
+			if _, ok := seen[taskID]; ok {
+				continue
+			}
+			seen[taskID] = struct{}{}
+			t.broadcastTask(taskID)
+		}
+	}
 }
 
 func (t *Teamserver) UnlinkFromAll(Agent *agent.Agent) {

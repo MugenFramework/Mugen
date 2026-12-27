@@ -61,6 +61,25 @@ func TestTaskAdvanceStatus_errorWins(t *testing.T) {
 	}
 }
 
+func TestTaskFailOpenForAgent(t *testing.T) {
+	d, err := DatabaseNew(t.TempDir() + "/fail.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = d.TaskAdd("open1", "a1", "Demon", "op", "cmd", "ts")
+	_ = d.TaskAdvanceStatus("open1", "sent", "ts2")
+	_ = d.TaskAdd("done1", "a1", "Demon", "op", "cmd2", "ts")
+	_ = d.TaskAdvanceStatus("done1", "completed", "ts3")
+
+	ids := d.TaskFailOpenForAgent("a1", "ts4")
+	if len(ids) != 1 || ids[0] != "open1" {
+		t.Fatalf("failed ids = %v", ids)
+	}
+	if row := d.TaskGet("done1"); row["Status"] != "completed" {
+		t.Fatalf("completed task changed: %v", row)
+	}
+}
+
 func TestStatusFromOutput(t *testing.T) {
 	if got := StatusFromOutput(map[string]string{"Type": "Info", "Message": "Tasked agent to sleep"}); got != "" {
 		t.Fatalf("tasked ack: %q", got)

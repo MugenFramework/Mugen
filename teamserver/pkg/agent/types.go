@@ -146,8 +146,9 @@ type Agent struct {
 	Notes      string // free-form operator notes, shared across operators
 	Color      string // session table highlight: Red, Blue, Yellow, Pink, Green, Purple, Orange (empty if unset)
 	Hidden     bool   // parked out of the session table; still in Ops → Callbacks
-	JobQueue   []Job
-	Tasks      []Job
+	JobQueue    []Job
+	jobQueueMtx sync.Mutex
+	Tasks       []Job
 	SessionDir string
 	Active     bool
 	Reason     string

@@ -105,6 +105,29 @@ func (db *DB) TaskGet(taskID string) map[string]string {
 	return scanTaskRow(row, true)
 }
 
+const taskDeadAgentNote = "[-] Agent marked dead; task not completed\n"
+
+// TaskFailOpenForAgent marks non-terminal tasks for an agent as error (operator marked session dead).
+func (db *DB) TaskFailOpenForAgent(agentID, completedAt string) []string {
+	if agentID == "" {
+		return nil
+	}
+	var updated []string
+	for _, row := range db.TaskListByAgent(agentID) {
+		st := row["Status"]
+		if st == "completed" || st == "error" {
+			continue
+		}
+		taskID := row["TaskID"]
+		if !db.TaskAdvanceStatus(taskID, "error", completedAt) {
+			continue
+		}
+		_ = db.TaskAppendOutput(taskID, taskDeadAgentNote)
+		updated = append(updated, taskID)
+	}
+	return updated
+}
+
 func (db *DB) TaskListByAgent(agentID string) []map[string]string {
 	rows, err := db.db.Query(
 		`SELECT TaskID, AgentID, AgentType, Operator, CommandLine, Output, Comment, Timestamp,

@@ -1341,7 +1341,7 @@ func TenguHandlePivotFrame(teamserver TeamServer, Header Header) []byte {
 	var payload []byte
 	if Command == COMMAND_GET_JOB {
 		var jobs []Job
-		if len(Agent.JobQueue) == 0 {
+		if !Agent.HasQueuedJobs() {
 			jobs = []Job{{Command: COMMAND_NOJOB}}
 		} else {
 			jobs = Agent.GetQueuedJobs()
