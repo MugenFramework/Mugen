@@ -220,9 +220,9 @@ Branch: `develop/v0.3/the-girl-downstairs`
 **Quality**
 
 - [x] **Teamserver CI** - `make ts-test`
-- [ ] **E2E demo script** - teamserver + client + payload check-in
+- [ ] **E2E demo script** - teamserver + client + payload check-in (`make e2e-smoke` / `scripts/e2e-smoke.sh` = ts-test + login WS opérateur in-process only)
 - [ ] **Client CI** - build gate on PR (Qt)
-- [ ] **Integration tests** - extend beyond `ws_operator_test.go` (login + one task round-trip)
+- [ ] **Integration tests** - operator login WS + SQLite in `operator_login_test.go`; still need one task round-trip beyond `ws_operator_test.go`
 
 ---
 
