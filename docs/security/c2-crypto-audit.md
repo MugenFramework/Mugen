@@ -144,7 +144,7 @@ Status: **v2 frame crypto implemented on teamserver** (`pkg/agent/tengu_aead_v2.
 | Agent | Profile flag | Wire | Teamserver |
 |-------|--------------|------|------------|
 | Tengu legacy | `app_crypto=chacha20_stream` | current | supported |
-| Tengu v2 | `app_crypto=chacha20_aead_v2` | AEAD + seq | new handler branch |
+| Tengu v2 | `app_crypto=chacha20_aead_v2` | AEAD + seq | **teamserver** `TenguDecryptInbound` / `TenguEncryptOutbound` |
 | Demon legacy | AES-CTR | current | supported |
 | Demon CH2 stream | `DEMON_USE_CHACHA20` | current | supported |
 | Demon AEAD | TBD compile flag | AEAD + seq | TBD |
@@ -179,7 +179,7 @@ Status: **v2 frame crypto implemented on teamserver** (`pkg/agent/tengu_aead_v2.
 | Audit report | Sections above + findings tables |
 | Build-time key risk | Key lifecycle + T6/D1 |
 | Target design AEAD | Target design section |
-| Implement MVP hardening | Follow-up branch (not in this doc-only PR) |
+| Implement MVP hardening | Teamserver AEAD v2 merged; payload + INIT encryption open |
 
 ---
 
