@@ -199,7 +199,7 @@ Branch: `develop/v0.3/the-girl-downstairs`
 
 **Teamserver operator auth and HTTP surface**
 
-- [ ] **Per-IP auth backoff** - failed operator logins (memory-only, decay)
+- [x] **Per-IP auth backoff** - failed operator logins (memory-only, decay; `operator_auth_backoff.go`)
 - [ ] **Operator password storage** - KDF + `.yaotl` migration away from raw SHA3
 - [ ] **HTTP listener audit** - agent listeners (auth, sizes, errors)
 - [ ] **Per-session operator KEX** - replace static Havoc fingerprint; profile/version gate (v0.3.0 or v0.3.1)
