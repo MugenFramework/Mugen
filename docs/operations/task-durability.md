@@ -8,7 +8,7 @@ Operator-visible task history lives in SQLite (`TS_TaskHistory`). Per-agent **jo
 |----------|---------|----------------------------------|-----------------------------|
 | Task row (`queued` → `sent` → `processing` → `completed`/`error`) | SQLite | Yes | Yes |
 | Task output chunks | SQLite (`Output` column) | Yes | Yes |
-| Pending jobs not yet sent to agent | `Agent.JobQueue` in RAM | Yes (until restart) | **No** |
+| Pending jobs not yet sent to agent | `Agent.JobQueue` in RAM + `TS_TaskHistory.JobWire` (v0.3 schema v2) | Yes (until restart) | **Yes** if `JobWire` was persisted (`Status=queued`) |
 | Agent session crypto / callbacks | RAM + DB metadata | Partial (see agent tables) | Partial |
 
 Status transitions are monotonic in the DB layer (`TaskAdvanceStatus` in `pkg/db/taskhistory.go`), except **error** always wins over other states.
@@ -26,7 +26,7 @@ All operators read the same `TS_TaskHistory` rows. There is no per-operator task
 
 ## Gaps (Phase 1 roadmap)
 
-- Unsent jobs in `JobQueue` are **not** replayed from DB after restart.
+- Jobs queued **after** schema v2 persist a wire blob on `OnJobQueued`; teamserver **restoreQueuedJobs** reloads `Status=queued` rows on startup. Tasks without `JobWire` (legacy or marshal failure) are still history-only.
 - No explicit idempotency key on agent command delivery (duplicate callbacks depend on agent/command handling).
 - `sent` without agent ACK does not automatically re-queue.
 

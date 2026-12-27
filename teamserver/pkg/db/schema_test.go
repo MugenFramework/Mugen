@@ -28,7 +28,7 @@ func TestLegacyDatabase_migratesAndBacksUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reopened.SchemaVersion() != 1 {
+	if reopened.SchemaVersion() != SchemaVersionCurrent {
 		t.Fatalf("version after migrate = %d", reopened.SchemaVersion())
 	}
 

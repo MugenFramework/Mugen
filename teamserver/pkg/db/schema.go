@@ -11,7 +11,7 @@ import (
 )
 
 // SchemaVersionCurrent is bumped when migrations change on-disk layout.
-const SchemaVersionCurrent = 1
+const SchemaVersionCurrent = 2
 
 const schemaMetaKey = "schema_version"
 
@@ -63,6 +63,13 @@ func (db *DB) runMigrations() error {
 		}
 		v = 1
 	}
+	if v < 2 {
+		db.migrateToV2()
+		if err := db.setSchemaVersion(2); err != nil {
+			return err
+		}
+		v = 2
+	}
 	if v < SchemaVersionCurrent {
 		return fmt.Errorf("schema version %d < current %d but no migration defined", v, SchemaVersionCurrent)
 	}
@@ -113,4 +120,8 @@ func (db *DB) migrateToV1() {
 	db.db.Exec(`ALTER TABLE TS_TaskHistory ADD COLUMN "Status" text DEFAULT 'completed'`)
 	db.db.Exec(`ALTER TABLE TS_TaskHistory ADD COLUMN "SentAt" text DEFAULT ''`)
 	db.db.Exec(`ALTER TABLE TS_TaskHistory ADD COLUMN "CompletedAt" text DEFAULT ''`)
+}
+
+func (db *DB) migrateToV2() {
+	db.db.Exec(`ALTER TABLE TS_TaskHistory ADD COLUMN "JobWire" text DEFAULT ''`)
 }

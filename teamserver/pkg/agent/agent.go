@@ -679,6 +679,9 @@ func (a *Agent) AddJobToQueue(job Job) []Job {
 		a.JobQueue = append(a.JobQueue, job)
 		snapshot := append([]Job(nil), a.JobQueue...)
 		a.jobQueueMtx.Unlock()
+		if job.TaskID != "" && a.OnJobQueued != nil {
+			a.OnJobQueued(job)
+		}
 		return snapshot
 	}
 	a.jobQueueMtx.Lock()

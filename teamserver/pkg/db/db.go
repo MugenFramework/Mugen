@@ -82,7 +82,7 @@ func (db *DB) init() error {
 		return err
 	}
 
-	_, err = db.db.Exec(`CREATE TABLE "TS_TaskHistory" ("TaskID" text UNIQUE, "AgentID" text, "AgentType" text, "Operator" text, "CommandLine" text, "Output" text DEFAULT '', "Comment" text DEFAULT '', "Timestamp" text, "Status" text DEFAULT 'queued', "SentAt" text DEFAULT '', "CompletedAt" text DEFAULT '');`)
+	_, err = db.db.Exec(`CREATE TABLE "TS_TaskHistory" ("TaskID" text UNIQUE, "AgentID" text, "AgentType" text, "Operator" text, "CommandLine" text, "Output" text DEFAULT '', "Comment" text DEFAULT '', "Timestamp" text, "Status" text DEFAULT 'queued', "SentAt" text DEFAULT '', "CompletedAt" text DEFAULT '', "JobWire" text DEFAULT '');`)
 	if err != nil {
 		return err
 	}

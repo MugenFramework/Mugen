@@ -201,12 +201,12 @@ Branch: `develop/v0.3/the-girl-downstairs`
 
 - [x] **Per-IP auth backoff** - failed operator logins (memory-only, decay; `operator_auth_backoff.go`)
 - [x] **Operator password storage** - `PasswordKDF` (Argon2id over SHA3 login hash); legacy `Password` plaintext still works; `mugen operator hash-password`
-- [x] **HTTP listener audit** - [`docs/security/http-listener-audit.md`](docs/security/http-listener-audit.md) (camouflage, sizes, errors, rate limit 180/min/IP); doc **XFF / reverse proxy** still à renforcer
+- [x] **HTTP listener audit** - [`docs/security/http-listener-audit.md`](docs/security/http-listener-audit.md) (camouflage, sizes, errors, rate limit 180/min/IP); [`reverse-proxy-agent.md`](docs/operations/reverse-proxy-agent.md) (XFF / `BehindRedir`)
 - [ ] **Per-session operator KEX** - replace static Havoc fingerprint; **profile `MinClientVersion` + login `ClientVersion`** (v0.3.0) livré — KEX session reste ouvert
 
 **Teamserver reliability (multi-operator)** - no silent task loss
 
-- [x] **Task durability** - [`docs/operations/task-durability.md`](docs/operations/task-durability.md) + tests `TS_TaskHistory` / status machine; **JobQueue** still RAM-only (not replayed on restart)
+- [x] **Task durability** - [`docs/operations/task-durability.md`](docs/operations/task-durability.md) + tests `TS_TaskHistory` / status machine; **JobQueue replay** via `JobWire` (schema v2) pour tâches `queued`
 - [x] **Concurrent session handling** - `jobQueueMtx` on `JobQueue`/`Tasks`; [`docs/operations/concurrent-operators.md`](docs/operations/concurrent-operators.md)
 - [x] **Reconnect semantics** - kick stale WS same username on login ([`operator-reconnect.md`](docs/operations/operator-reconnect.md)); event replay still full sync
 - [x] **Dead agent policy** - `Died` clears queue + `TaskFailOpenForAgent`; [`docs/operations/dead-agent-policy.md`](docs/operations/dead-agent-policy.md)

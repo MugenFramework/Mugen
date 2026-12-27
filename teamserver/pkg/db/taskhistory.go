@@ -30,6 +30,42 @@ func (db *DB) TaskDelete(taskID string) error {
 	return err
 }
 
+func (db *DB) TaskSetJobWire(taskID, wire string) error {
+	if taskID == "" {
+		return nil
+	}
+	_, err := db.db.Exec(`UPDATE TS_TaskHistory SET JobWire = ? WHERE TaskID = ?`, wire, taskID)
+	return err
+}
+
+func (db *DB) TaskClearJobWire(taskID string) error {
+	if taskID == "" {
+		return nil
+	}
+	_, err := db.db.Exec(`UPDATE TS_TaskHistory SET JobWire = '' WHERE TaskID = ?`, taskID)
+	return err
+}
+
+// TaskListQueuedWithJobWire returns queued tasks that still have a persisted job payload.
+func (db *DB) TaskListQueuedWithJobWire(agentID string) []map[string]string {
+	if agentID == "" {
+		return nil
+	}
+	rows, err := db.db.Query(
+		`SELECT TaskID, AgentID, AgentType, Operator, CommandLine, Output, Comment, Timestamp,
+		        COALESCE(Status, ''), COALESCE(SentAt, ''), COALESCE(CompletedAt, ''), COALESCE(JobWire, '')
+		 FROM TS_TaskHistory
+		 WHERE AgentID = ? AND COALESCE(Status, 'queued') = 'queued' AND JobWire IS NOT NULL AND JobWire != ''
+		 ORDER BY Timestamp ASC`,
+		agentID,
+	)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	return scanTaskRowsWithJobWire(rows, true)
+}
+
 // TaskAdvanceStatus moves a task forward. Terminal states (completed, error)
 // are not overwritten except that error always wins. Returns true if the
 // stored status actually changed.
@@ -198,6 +234,35 @@ func scanTaskRows(rows taskRows, includeOutput bool) []map[string]string {
 	var tasks []map[string]string
 	for rows.Next() {
 		if m := scanTaskRow(rows, includeOutput); m != nil {
+			tasks = append(tasks, m)
+		}
+	}
+	return tasks
+}
+
+func scanTaskRowWithJobWire(row taskScanner, includeOutput bool) map[string]string {
+	var taskID, agentID, agentType, operator, commandLine, output, comment, timestamp, status, sentAt, completedAt, jobWire string
+	if err := row.Scan(&taskID, &agentID, &agentType, &operator, &commandLine, &output, &comment, &timestamp, &status, &sentAt, &completedAt, &jobWire); err != nil {
+		return nil
+	}
+	if status == "" {
+		status = "completed"
+	}
+	m := map[string]string{
+		"TaskID": taskID, "AgentID": agentID, "AgentType": agentType, "Operator": operator,
+		"CommandLine": commandLine, "Comment": comment, "Timestamp": timestamp,
+		"Status": status, "SentAt": sentAt, "CompletedAt": completedAt, "JobWire": jobWire,
+	}
+	if includeOutput {
+		m["Output"] = output
+	}
+	return m
+}
+
+func scanTaskRowsWithJobWire(rows taskRows, includeOutput bool) []map[string]string {
+	var tasks []map[string]string
+	for rows.Next() {
+		if m := scanTaskRowWithJobWire(rows, includeOutput); m != nil {
 			tasks = append(tasks, m)
 		}
 	}

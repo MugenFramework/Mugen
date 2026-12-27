@@ -570,6 +570,8 @@ func (t *Teamserver) Start() {
 		}
 	}
 
+	t.restoreQueuedJobs()
+
 	// notify the clients
 	for _, Agent := range Agents {
 		t.AgentSendNotify(Agent)
