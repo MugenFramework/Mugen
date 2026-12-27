@@ -2,6 +2,9 @@ package agent
 
 import (
 	"bytes"
+	"encoding/hex"
+	"encoding/json"
+	"os"
 	"testing"
 
 	"Mugen/pkg/common/parser"
@@ -11,6 +14,32 @@ func testTenguAgent(key []byte) *Agent {
 	a := &Agent{Info: &AgentInfo{}}
 	a.Encryption.ChaCha20Key = append([]byte(nil), key...)
 	return a
+}
+
+func TestTenguAEADv2_goldenVectorFile(t *testing.T) {
+	raw, err := os.ReadFile("testdata/tengu_aead_v2_golden.json")
+	if err != nil {
+		t.Fatalf("missing testdata (regenerate: go test -tags=writegolden -run TestWriteTenguAEADv2GoldenFile): %v", err)
+	}
+	var golden struct {
+		KeyHex       string `json:"key_hex"`
+		Seq          uint64 `json:"seq"`
+		PlaintextHex string `json:"plaintext_hex"`
+		FrameHex     string `json:"frame_hex"`
+	}
+	if err := json.Unmarshal(raw, &golden); err != nil {
+		t.Fatal(err)
+	}
+	key, _ := hex.DecodeString(golden.KeyHex)
+	wantFrame, _ := hex.DecodeString(golden.FrameHex)
+	got, seq, ok := TenguAEADv2Open(key, wantFrame)
+	if !ok || seq != golden.Seq {
+		t.Fatalf("open golden seq=%d ok=%v", seq, ok)
+	}
+	wantPt, _ := hex.DecodeString(golden.PlaintextHex)
+	if !bytes.Equal(got, wantPt) {
+		t.Fatalf("pt %q want %q", got, wantPt)
+	}
 }
 
 func TestTenguAEADv2_roundTrip(t *testing.T) {
