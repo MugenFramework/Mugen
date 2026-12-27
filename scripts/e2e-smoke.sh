@@ -14,6 +14,9 @@ go test ./cmd/server/ -run 'TestOperatorWebSocketLogin_e2e|TestTeamserverTaskLif
 echo "[*] agent HTTP task dequeue (Demon GET_JOB)"
 go test ./pkg/handlers/ -run TestDemonHTTPGetJob -count=1 -v
 
+echo "[*] Tengu INIT check-in over HTTP listener (in-process)"
+go test ./pkg/handlers/ -run 'TestHTTPTenguInit_checkIn|TestTenguHTTP_InitRegistersAgent' -count=1 -v
+
 echo "[*] operator auth package"
 go test ./pkg/auth/ -count=1
 

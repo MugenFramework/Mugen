@@ -129,7 +129,7 @@ No sequence numbers, timestamps, or nonce stores on teamserver for Tengu/Demon a
 
 ## Target design
 
-Status: **v2 frame crypto implemented on teamserver** (`pkg/agent/tengu_aead_v2.go`); Tengu implant still on legacy stream until `feat/tengu-aead-v2` payload work.
+Status: **Tengu AEAD v2** on teamserver + implant (`TenguAeadV2=true`, `scripts/verify-tengu-aead.sh`). **INIT** registration remains cleartext. Demon AEAD not implemented.
 
 ### v0.3.1 MVP (smallest useful step)
 

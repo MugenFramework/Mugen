@@ -220,9 +220,9 @@ Branch: `develop/v0.3/the-girl-downstairs`
 **Quality**
 
 - [x] **Teamserver CI** - [`teamserver-test.yml`](.github/workflows/teamserver-test.yml) : `scripts/e2e-smoke.sh` (ts-test, WS/tâches, golden Tengu AEAD C)
-- [ ] **E2E demo script** - `make e2e-demo` / `scripts/e2e-demo.sh` (smoke incl. reconnect); **payload check-in** reste manuel labo
+- [ ] **E2E demo script** - `make e2e-demo` / `scripts/e2e-demo.sh` (smoke + **Tengu INIT HTTP** in-process via `tengu_init_http_test.go`); binaire payload réel reste manuel labo
 - [x] **Client CI** - [`.github/workflows/client-build.yml`](.github/workflows/client-build.yml) (`make client-compile` MinGW+Qt5)
-- [x] **Integration tests** - operator login WS (`operator_login_test.go`); task DB lifecycle (`task_lifecycle_test.go`); Demon HTTP GET_JOB → `TaskMarkSent` (`demon_http_roundtrip_test.go`); client UI E2E still open
+- [x] **Integration tests** - operator login WS; task DB lifecycle; Demon HTTP GET_JOB (`demon_http_roundtrip_test.go`); Tengu INIT HTTP (`tengu_init_http_test.go`); client UI E2E still open
 
 ---
 
