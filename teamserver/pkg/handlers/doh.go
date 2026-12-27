@@ -34,6 +34,7 @@ type DoH struct {
 	Server    *http.Server
 	engine    *gin.Engine
 	state     *dnsState
+	rateLimit *agentIPRateLimiter
 
 	TLS struct {
 		Cert []byte
@@ -44,7 +45,10 @@ type DoH struct {
 }
 
 func NewDoH() *DoH {
-	d := &DoH{state: newDNSState()}
+	d := &DoH{
+		state:     newDNSState(),
+		rateLimit: newAgentIPRateLimiter(AgentIPRateLimitPerMinute),
+	}
 	d.engine = gin.New()
 	return d
 }
@@ -105,6 +109,13 @@ func (d *DoH) handleDoH(ctx *gin.Context) {
 	ct := ctx.GetHeader("Content-Type")
 	if !strings.Contains(ct, "application/dns-message") {
 		ctx.Status(http.StatusUnsupportedMediaType)
+		return
+	}
+
+	clientIP := listenerClientIP(ctx, false)
+	if d.rateLimit != nil && !d.rateLimit.allow(clientIP) {
+		logger.Warn("DoH rate limit exceeded from " + clientIP)
+		ctx.Status(http.StatusTooManyRequests)
 		return
 	}
 

@@ -68,10 +68,10 @@ Content-Type must include `application/dns-message`. QNAME must suffix-match lis
 
 | Priority | Item |
 |----------|------|
-| P1 | Per-listener **rate limit** / connection limits on agent ports |
+| P1 | Per-listener **rate limit** / connection limits on agent ports — **v0.3**: `180` POST/min/IP (HTTP, external, DoH), memory-only |
 | P1 | Document **reverse proxy** requirements when `BehindRedir` (first XFF hop trusted) |
 | P2 | Optional **Host** header allowlist for redirector chains |
 | P2 | Integration test: HTTP POST with valid profile headers + minimal Demon/Tengu frame (`http_camouflage_test.go` covers UA/URI gate + bad body → 404) |
 | P3 | Harden file permissions on generated TLS keys (avoid world-readable where OS allows) |
 
-**Implemented in v0.3 (this branch):** HTTP/external/DoH body size caps + this audit note.
+**Implemented in v0.3 (this branch):** HTTP/external/DoH body size caps; per-IP rate limit (`agent_ip_rate_limit.go`); embedded fake nginx 404; this audit note.
