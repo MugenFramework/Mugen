@@ -219,7 +219,7 @@ Branch: `develop/v0.3/the-girl-downstairs`
 
 **Quality**
 
-- [x] **Teamserver CI** - `make ts-test`
+- [x] **Teamserver CI** - [`teamserver-test.yml`](.github/workflows/teamserver-test.yml) : `scripts/e2e-smoke.sh` (ts-test, WS/tâches, golden Tengu AEAD C)
 - [ ] **E2E demo script** - `make e2e-demo` / `scripts/e2e-demo.sh` (smoke + reconnect auto); payload check-in reste manuel labo
 - [x] **Client CI** - [`.github/workflows/client-build.yml`](.github/workflows/client-build.yml) (`make client-compile` MinGW+Qt5)
 - [x] **Integration tests** - operator login WS (`operator_login_test.go`); task DB lifecycle (`task_lifecycle_test.go`); Demon HTTP GET_JOB → `TaskMarkSent` (`demon_http_roundtrip_test.go`); client UI E2E still open
