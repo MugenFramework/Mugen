@@ -4,12 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-echo "[*] automated smoke (teamserver tests + WS login + task path)"
+echo "[*] automated smoke (teamserver tests + WS login + reconnect + task path)"
 "${ROOT}/scripts/e2e-smoke.sh"
-
-echo "[*] operator reconnect semantics"
-cd "${ROOT}/teamserver"
-go test ./cmd/server/ -run TestDisconnectOtherOperatorSessions -count=1 -v
 
 echo ""
 echo "=== Manual lab demo (payload check-in) ==="

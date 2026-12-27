@@ -9,7 +9,7 @@ make ts-test
 
 echo "[*] operator WebSocket login E2E (in-process)"
 cd teamserver
-go test ./cmd/server/ -run 'TestOperatorWebSocketLogin_e2e|TestTeamserverTaskLifecycle' -count=1 -v
+go test ./cmd/server/ -run 'TestOperatorWebSocketLogin_e2e|TestTeamserverTaskLifecycle|TestDisconnectOtherOperatorSessions' -count=1 -v
 
 echo "[*] agent HTTP task dequeue (Demon GET_JOB)"
 go test ./pkg/handlers/ -run TestDemonHTTPGetJob -count=1 -v
