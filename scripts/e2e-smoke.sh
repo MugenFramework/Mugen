@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Mugen v0.3 smoke: teamserver unit tests + operator WebSocket login integration test.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+echo "[*] teamserver tests (excluding pkg/profile/yaotl)"
+make ts-test
+
+echo "[*] operator WebSocket login E2E (in-process)"
+cd teamserver
+go test ./cmd/server/ -run TestOperatorWebSocketLogin_e2e -count=1 -v
+
+echo "[*] operator auth package"
+go test ./pkg/auth/ -count=1
+
+echo "[OK] e2e-smoke passed"

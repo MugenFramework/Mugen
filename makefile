@@ -37,6 +37,9 @@ ts-test:
 	@ echo "[*] teamserver tests (excluding pkg/profile/yaotl)"
 	@ cd teamserver && go test $$(go list ./... | grep -v '/pkg/profile/yaotl')
 
+e2e-smoke:
+	@ ./scripts/e2e-smoke.sh
+
 # legacy alias kept for compatibility
 dev-ts-compile: ts-compile
 
