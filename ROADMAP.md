@@ -202,7 +202,7 @@ Branch: `develop/v0.3/the-girl-downstairs`
 - [x] **Per-IP auth backoff** - failed operator logins (memory-only, decay; `operator_auth_backoff.go`)
 - [x] **Operator password storage** - `PasswordKDF` (Argon2id over SHA3 login hash); legacy `Password` plaintext still works; `mugen operator hash-password`
 - [x] **HTTP listener audit** - [`docs/security/http-listener-audit.md`](docs/security/http-listener-audit.md) (camouflage, sizes, errors); body caps HTTP/external/DoH; rate limits + XFF proxy notes still open
-- [ ] **Per-session operator KEX** - replace static Havoc fingerprint; profile/version gate (v0.3.0 or v0.3.1)
+- [ ] **Per-session operator KEX** - replace static Havoc fingerprint; **profile `MinClientVersion` + login `ClientVersion`** (v0.3.0) livré — KEX session reste ouvert
 
 **Teamserver reliability (multi-operator)** - no silent task loss
 
@@ -233,7 +233,7 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 - [x] **Audit report** - [`docs/security/c2-crypto-audit.md`](docs/security/c2-crypto-audit.md) (integrity, auth, replay, keys, desync)
 - [x] **Build-time key risk** - covered in audit (Tengu runtime key + INIT cleartext; Demon registration prefix; profile secrets)
 - [x] **Target design** - ChaCha20-Poly1305 v2 frame + matrix in [`c2-crypto-audit.md`](docs/security/c2-crypto-audit.md)
-- [ ] **Implement MVP hardening** - [x] teamserver + implant **Tengu AEAD v2** (`TenguAeadV2=true`, golden C/Go, CI smoke) — reste **INIT clair** + **Demon AEAD**
+- [ ] **Implement MVP hardening** - **Tengu AEAD v2** livré (teamserver, implant, golden C/Go, smoke CI) ; ouvert : **INIT clair**, **Demon AEAD**
 
 ---
 
