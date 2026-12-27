@@ -616,6 +616,8 @@ func (a *Agent) IsKnownRequestID(teamserver TeamServer, RequestID uint32, Comman
 		return true
 	}
 
+	a.jobQueueMtx.Lock()
+	defer a.jobQueueMtx.Unlock()
 	for i := range a.Tasks {
 		if a.Tasks[i].RequestID == RequestID {
 			return true
@@ -626,12 +628,16 @@ func (a *Agent) IsKnownRequestID(teamserver TeamServer, RequestID uint32, Comman
 
 // the operator added a new request/command
 func (a *Agent) AddRequest(job Job) []Job {
+	a.jobQueueMtx.Lock()
+	defer a.jobQueueMtx.Unlock()
 	a.Tasks = append(a.Tasks, job)
-	return a.Tasks
+	return append([]Job(nil), a.Tasks...)
 }
 
 // after a request has been completed, we can forget about the RequestID so that it is no longer valid
 func (a *Agent) RequestCompleted(RequestID uint32) {
+	a.jobQueueMtx.Lock()
+	defer a.jobQueueMtx.Unlock()
 	for i := range a.Tasks {
 		if a.Tasks[i].RequestID == RequestID {
 			a.Tasks = append(a.Tasks[:i], a.Tasks[i+1:]...)
