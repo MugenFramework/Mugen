@@ -208,14 +208,14 @@ Branch: `develop/v0.3/the-girl-downstairs`
 
 - [x] **Task durability** - [`docs/operations/task-durability.md`](docs/operations/task-durability.md) + tests `TS_TaskHistory` / status machine; **JobQueue** still RAM-only (not replayed on restart)
 - [x] **Concurrent session handling** - `jobQueueMtx` on `JobQueue`/`Tasks`; [`docs/operations/concurrent-operators.md`](docs/operations/concurrent-operators.md)
-- [ ] **Reconnect semantics** - client reconnect without duplicating side effects where idempotency matters
+- [x] **Reconnect semantics** - kick stale WS same username on login ([`operator-reconnect.md`](docs/operations/operator-reconnect.md)); event replay still full sync
 - [x] **Dead agent policy** - `Died` clears queue + `TaskFailOpenForAgent`; [`docs/operations/dead-agent-policy.md`](docs/operations/dead-agent-policy.md)
 
 **Persistence and migrations**
 
 - [x] **Versioned DB schema** - `TS_Meta.schema_version` + `SchemaVersionCurrent` (`pkg/db/schema.go`); legacy → v1 migrate
 - [x] **Backup before migrate** - auto `*.pre-migrate-*.bak` on upgrade + [`docs/operations/db-migrate.md`](docs/operations/db-migrate.md)
-- [ ] **v0.2 gap closure** - notes/tags migration story; Tengu ChaCha20 re-check-in documented in upgrade notes
+- [x] **v0.2 gap closure** - [`docs/UPGRADE-v0.3.md`](docs/UPGRADE-v0.3.md) (notes/tags teamserver-side, Tengu ChaCha20Key + re-check-in)
 
 **Quality**
 
