@@ -677,22 +677,6 @@ func (t *Teamserver) handleRequest(id string) {
 		}
 	}
 
-	isExist := false
-	t.Clients.Range(func(key, value any) bool {
-		if client.Username == pk.Head.User {
-			err := t.SendEvent(id, events.UserAlreadyExits())
-			if err != nil {
-				logger.Error("couldn't send event to client "+colors.Yellow(id)+":", err)
-			}
-			t.RemoveClient(id)
-			isExist = true
-			return false
-		}
-		return true
-	})
-	if isExist {
-		return
-	}
 	operatorIP := operatorIPFromAddr(client.GlobalIP)
 	if t.OperatorAuthBackoff != nil {
 		if waited := t.OperatorAuthBackoff.waitBeforeAttempt(operatorIP); waited > 0 {
@@ -723,8 +707,10 @@ func (t *Teamserver) handleRequest(id string) {
 		}
 		return
 	} else {
+		username := pk.Body.Info["User"].(string)
+		t.disconnectOtherOperatorSessions(username, id)
 
-		logger.Good("User <" + colors.Blue(pk.Body.Info["User"].(string)) + "> " + colors.Green("Authenticated"))
+		logger.Good("User <" + colors.Blue(username) + "> " + colors.Green("Authenticated"))
 
 		client.Authenticated = true
 		client.ClientID = id
@@ -939,6 +925,9 @@ func (t *Teamserver) SendEvent(id string, pk packager.Package) error {
 	value, isOk := t.Clients.Load(id)
 	if isOk {
 		client := value.(*Client)
+		if client.Connection == nil {
+			return errors.New("client has no websocket connection")
+		}
 		client.Mutex.Lock()
 
 		err = client.Connection.WriteMessage(websocket.BinaryMessage, buffer.Bytes())
