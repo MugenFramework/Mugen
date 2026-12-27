@@ -28,6 +28,7 @@ set( Python_ADDITIONAL_VERSIONS 3.10 )
 ## import includes and external libraries
 ##
 include_directories( include  )
+include_directories( ${CMAKE_SOURCE_DIR}/../payloads/Demon/include )
 include_directories( external/spdlog/include )
 include_directories( external/json/include )
 include_directories( external/toml )
@@ -168,6 +169,9 @@ set(
         src/Util/ColorText.cpp
         src/Util/Base64.cpp
         src/Util/Base.cpp
+        src/Util/operator_kex.cpp
+        src/Util/operator_ws_aead.c
+        ${CMAKE_SOURCE_DIR}/../payloads/Demon/src/crypt/monocypher.c
 )
 
 # src for Mugen

@@ -19,9 +19,18 @@ type (
 	teamserver int
 )
 
-func Authenticated(authed bool) packager.Package {
+func Authenticated(authed bool, teamserverTLS, operatorKEXServerPub string) packager.Package {
 
 	if authed {
+		info := map[string]any{
+			"Message": "Successful Authenticated",
+		}
+		if teamserverTLS != "" {
+			info["TeamserverTLS"] = teamserverTLS
+		}
+		if operatorKEXServerPub != "" {
+			info["OperatorKEXServerPub"] = operatorKEXServerPub
+		}
 		return packager.Package{
 			Head: packager.Head{
 				Event: packager.Type.InitConnection.Type,
@@ -30,9 +39,7 @@ func Authenticated(authed bool) packager.Package {
 
 			Body: packager.Body{
 				SubEvent: packager.Type.InitConnection.Success,
-				Info: map[string]any{
-					"Message": "Successful Authenticated",
-				},
+				Info:     info,
 			},
 		}
 	} else {

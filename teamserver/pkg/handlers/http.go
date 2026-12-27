@@ -2,8 +2,8 @@ package handlers
 
 import (
 	"context"
+	_ "embed"
 	//"encoding/hex"
-	"io"
 	"log"
 	"net/http"
 	"os"
@@ -21,10 +21,14 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+//go:embed 404.html
+var fakeNginx404HTML []byte
+
 func NewConfigHttp() *HTTP {
 	var config = new(HTTP)
 
 	config.GinEngine = gin.New()
+	config.rateLimit = newAgentIPRateLimiter(AgentIPRateLimitPerMinute)
 
 	return config
 }
@@ -79,30 +83,29 @@ func (h *HTTP) generateCertFiles() bool {
 // fake nginx 404 page
 func (h *HTTP) fake404(ctx *gin.Context) {
 	ctx.Writer.WriteHeader(http.StatusNotFound)
-	html, err := os.ReadFile("teamserver/pkg/handlers/404.html")
-	if err != nil {
-		logger.Debug("Could not read fake 404 page: " + err.Error())
-		return
-	}
 	ctx.Header("Server", "nginx")
 	ctx.Header("Content-Type", "text/html")
 	ctx.Header("X-Mugen", "true")
-	ctx.Writer.Write(html)
+	if len(fakeNginx404HTML) > 0 {
+		_, _ = ctx.Writer.Write(fakeNginx404HTML)
+	}
 }
 
 func (h *HTTP) request(ctx *gin.Context) {
-	var ExternalIP string
 	var MissingHdr string
 
-	Body, err := io.ReadAll(ctx.Request.Body)
-	if err != nil {
-		logger.Debug("Error while reading request: " + err.Error())
+	ExternalIP := listenerClientIP(ctx, h.Config.BehindRedir)
+	if h.rateLimit != nil && !h.rateLimit.allow(ExternalIP) {
+		logger.Warn(fmt.Sprintf("agent HTTP rate limit exceeded from %s", ExternalIP))
+		h.fake404(ctx)
+		return
 	}
 
-	if h.Config.BehindRedir {
-		ExternalIP = ctx.Request.Header.Get("X-Forwarded-For")
-	} else {
-		ExternalIP = strings.Split(ctx.Request.RemoteAddr, ":")[0]
+	Body, err := readAgentHTTPBody(ctx.Request.Body)
+	if err != nil {
+		logger.Warn("agent HTTP body: " + err.Error())
+		h.fake404(ctx)
+		return
 	}
 
 	/*

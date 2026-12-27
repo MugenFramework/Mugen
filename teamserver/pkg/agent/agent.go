@@ -27,6 +27,15 @@ import (
 )
 
 func BuildPayloadMessage(Jobs []Job, AesKey []byte, AesIv []byte) []byte {
+	return buildPayloadMessage(Jobs, AesKey, AesIv, true)
+}
+
+// BuildPayloadMessagePlain builds Demon job bytes without per-field stream crypto (for AEAD v2 outer seal).
+func BuildPayloadMessagePlain(Jobs []Job) []byte {
+	return buildPayloadMessage(Jobs, nil, nil, false)
+}
+
+func buildPayloadMessage(Jobs []Job, AesKey []byte, AesIv []byte, encryptJobData bool) []byte {
 	var (
 		DataPayload        []byte
 		PayloadPackage     []byte
@@ -167,7 +176,9 @@ func BuildPayloadMessage(Jobs []Job, AesKey []byte, AesIv []byte) []byte {
 		PayloadPackage = append(PayloadPackage, PayloadPackageSize...)
 
 		if len(DataPayload) > 0 {
-			DataPayload = crypt.DemonSessionXCrypt(DataPayload, AesKey, AesIv)
+			if encryptJobData {
+				DataPayload = crypt.DemonSessionXCrypt(DataPayload, AesKey, AesIv)
+			}
 			PayloadPackage = append(PayloadPackage, DataPayload...)
 			DataPayload = nil
 		}
@@ -616,6 +627,8 @@ func (a *Agent) IsKnownRequestID(teamserver TeamServer, RequestID uint32, Comman
 		return true
 	}
 
+	a.jobQueueMtx.Lock()
+	defer a.jobQueueMtx.Unlock()
 	for i := range a.Tasks {
 		if a.Tasks[i].RequestID == RequestID {
 			return true
@@ -626,18 +639,43 @@ func (a *Agent) IsKnownRequestID(teamserver TeamServer, RequestID uint32, Comman
 
 // the operator added a new request/command
 func (a *Agent) AddRequest(job Job) []Job {
+	a.jobQueueMtx.Lock()
+	defer a.jobQueueMtx.Unlock()
 	a.Tasks = append(a.Tasks, job)
-	return a.Tasks
+	return append([]Job(nil), a.Tasks...)
 }
 
 // after a request has been completed, we can forget about the RequestID so that it is no longer valid
 func (a *Agent) RequestCompleted(RequestID uint32) {
+	a.jobQueueMtx.Lock()
+	defer a.jobQueueMtx.Unlock()
 	for i := range a.Tasks {
 		if a.Tasks[i].RequestID == RequestID {
 			a.Tasks = append(a.Tasks[:i], a.Tasks[i+1:]...)
 			break
 		}
 	}
+}
+
+func (a *Agent) HasQueuedJobs() bool {
+	a.jobQueueMtx.Lock()
+	defer a.jobQueueMtx.Unlock()
+	return len(a.JobQueue) > 0
+}
+
+func (a *Agent) QueuedJobsSnapshot() []Job {
+	a.jobQueueMtx.Lock()
+	defer a.jobQueueMtx.Unlock()
+	return append([]Job(nil), a.JobQueue...)
+}
+
+// ClearJobQueue drops pending in-memory jobs (e.g. when the session is marked dead).
+func (a *Agent) ClearJobQueue() int {
+	a.jobQueueMtx.Lock()
+	defer a.jobQueueMtx.Unlock()
+	n := len(a.JobQueue)
+	a.JobQueue = nil
+	return n
 }
 
 func (a *Agent) AddJobToQueue(job Job) []Job {
@@ -647,14 +685,26 @@ func (a *Agent) AddJobToQueue(job Job) []Job {
 	if a.Pivots.Parent != nil {
 		//logger.Debug("Prepare command for pivot demon: " + a.NameID)
 		a.PivotAddJob(job)
-		// if it's a direct agent add the job to the direct agent
 	} else {
+		a.jobQueueMtx.Lock()
 		a.JobQueue = append(a.JobQueue, job)
+		snapshot := append([]Job(nil), a.JobQueue...)
+		a.jobQueueMtx.Unlock()
+		if job.TaskID != "" && a.OnJobQueued != nil {
+			a.OnJobQueued(job)
+		}
+		return snapshot
 	}
-	return a.JobQueue
+	a.jobQueueMtx.Lock()
+	snapshot := append([]Job(nil), a.JobQueue...)
+	a.jobQueueMtx.Unlock()
+	return snapshot
 }
 
 func (a *Agent) GetQueuedJobs() []Job {
+	a.jobQueueMtx.Lock()
+	defer a.jobQueueMtx.Unlock()
+
 	var Jobs []Job
 	var JobsSize = 0
 	var NumJobs = 0
@@ -762,7 +812,9 @@ func (a *Agent) PivotAddJob(job Job) {
 	// add this job to pivot queue.
 	// tho it's not going to be used besides for the task size calculator
 	// which is going to be displayed to the operator.
+	a.jobQueueMtx.Lock()
 	a.JobQueue = append(a.JobQueue, job)
+	a.jobQueueMtx.Unlock()
 
 	PivotJob = Job{
 		Command: COMMAND_PIVOT,
@@ -806,7 +858,10 @@ func (a *Agent) PivotAddJob(job Job) {
 		pivots = &pivots.Parent.Pivots
 	}
 
-	pivots.Parent.JobQueue = append(pivots.Parent.JobQueue, PivotJob)
+	parent := pivots.Parent
+	parent.jobQueueMtx.Lock()
+	parent.JobQueue = append(parent.JobQueue, PivotJob)
+	parent.jobQueueMtx.Unlock()
 }
 
 func (a *Agent) DownloadAdd(FileID int, FilePath string, FileSize int64) error {

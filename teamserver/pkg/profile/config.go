@@ -34,6 +34,16 @@ type ServerProfile struct {
 	Host  string       `yaotl:"Host"`
 	Port  int          `yaotl:"Port"`
 	Build *BuildConfig `yaotl:"Build,block"`
+	// MinClientVersion rejects operator logins below this (major.minor.patch), e.g. "0.3.0".
+	MinClientVersion string `yaotl:"MinClientVersion,optional"`
+	// PinTeamserverTLS requires login Info["ObservedTeamserverTLS"] to match this SHA-256 fingerprint.
+	PinTeamserverTLS string `yaotl:"PinTeamserverTLS,optional"`
+	// RequireOperatorSessionKEX rejects logins without OperatorKEXClientPub (64 hex chars).
+	RequireOperatorSessionKEX bool `yaotl:"RequireOperatorSessionKEX,optional"`
+	// EncryptTenguInitResponse seals the 4-byte Tengu INIT agent-id with ChaCha20 stream (nonce||ct).
+	EncryptTenguInitResponse bool `yaotl:"EncryptTenguInitResponse,optional"`
+	// TenguInitPSK hex (64 chars) encrypts Tengu/Demon INIT bodies (ChaCha20 stream); match implant build option.
+	TenguInitPSK string `yaotl:"TenguInitPSK,optional"`
 	// TODO: add WebSocket server config
 	// Path for Mugen connection
 	// TLS or not
@@ -44,8 +54,9 @@ type OperatorsBlock struct {
 }
 
 type UsersBlock struct {
-	Name     string `yaotl:"Name,label"`
-	Password string `yaotl:"Password"`
+	Name        string `yaotl:"Name,label"`
+	Password    string `yaotl:"Password,optional"`
+	PasswordKDF string `yaotl:"PasswordKDF,optional"`
 }
 
 type Listeners struct {

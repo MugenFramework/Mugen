@@ -30,6 +30,52 @@ func (db *DB) TaskDelete(taskID string) error {
 	return err
 }
 
+func (db *DB) TaskSetJobWire(taskID, wire string) error {
+	if taskID == "" {
+		return nil
+	}
+	_, err := db.db.Exec(`UPDATE TS_TaskHistory SET JobWire = ? WHERE TaskID = ?`, wire, taskID)
+	return err
+}
+
+func (db *DB) TaskClearJobWire(taskID string) error {
+	if taskID == "" {
+		return nil
+	}
+	_, err := db.db.Exec(`UPDATE TS_TaskHistory SET JobWire = '' WHERE TaskID = ?`, taskID)
+	return err
+}
+
+// TaskRewindSentWithJobWire resets sent tasks that still carry JobWire (teamserver restart replay).
+func (db *DB) TaskRewindSentWithJobWire() {
+	_, _ = db.db.Exec(
+		`UPDATE TS_TaskHistory SET Status = 'queued'
+		 WHERE COALESCE(Status, '') = 'sent' AND JobWire IS NOT NULL AND JobWire != ''`,
+	)
+}
+
+// TaskListPendingWithJobWire returns queued/sent tasks that still have a persisted job payload.
+func (db *DB) TaskListPendingWithJobWire(agentID string) []map[string]string {
+	if agentID == "" {
+		return nil
+	}
+	rows, err := db.db.Query(
+		`SELECT TaskID, AgentID, AgentType, Operator, CommandLine, Output, Comment, Timestamp,
+		        COALESCE(Status, ''), COALESCE(SentAt, ''), COALESCE(CompletedAt, ''), COALESCE(JobWire, '')
+		 FROM TS_TaskHistory
+		 WHERE AgentID = ?
+		   AND COALESCE(Status, 'queued') IN ('queued', 'sent')
+		   AND JobWire IS NOT NULL AND JobWire != ''
+		 ORDER BY Timestamp ASC`,
+		agentID,
+	)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	return scanTaskRowsWithJobWire(rows, true)
+}
+
 // TaskAdvanceStatus moves a task forward. Terminal states (completed, error)
 // are not overwritten except that error always wins. Returns true if the
 // stored status actually changed.
@@ -105,6 +151,30 @@ func (db *DB) TaskGet(taskID string) map[string]string {
 	return scanTaskRow(row, true)
 }
 
+const taskDeadAgentNote = "[-] Agent marked dead; task not completed\n"
+
+// TaskFailOpenForAgent marks non-terminal tasks for an agent as error (operator marked session dead).
+func (db *DB) TaskFailOpenForAgent(agentID, completedAt string) []string {
+	if agentID == "" {
+		return nil
+	}
+	var updated []string
+	for _, row := range db.TaskListByAgent(agentID) {
+		st := row["Status"]
+		if st == "completed" || st == "error" {
+			continue
+		}
+		taskID := row["TaskID"]
+		if !db.TaskAdvanceStatus(taskID, "error", completedAt) {
+			continue
+		}
+		_ = db.TaskClearJobWire(taskID)
+		_ = db.TaskAppendOutput(taskID, taskDeadAgentNote)
+		updated = append(updated, taskID)
+	}
+	return updated
+}
+
 func (db *DB) TaskListByAgent(agentID string) []map[string]string {
 	rows, err := db.db.Query(
 		`SELECT TaskID, AgentID, AgentType, Operator, CommandLine, Output, Comment, Timestamp,
@@ -175,6 +245,35 @@ func scanTaskRows(rows taskRows, includeOutput bool) []map[string]string {
 	var tasks []map[string]string
 	for rows.Next() {
 		if m := scanTaskRow(rows, includeOutput); m != nil {
+			tasks = append(tasks, m)
+		}
+	}
+	return tasks
+}
+
+func scanTaskRowWithJobWire(row taskScanner, includeOutput bool) map[string]string {
+	var taskID, agentID, agentType, operator, commandLine, output, comment, timestamp, status, sentAt, completedAt, jobWire string
+	if err := row.Scan(&taskID, &agentID, &agentType, &operator, &commandLine, &output, &comment, &timestamp, &status, &sentAt, &completedAt, &jobWire); err != nil {
+		return nil
+	}
+	if status == "" {
+		status = "completed"
+	}
+	m := map[string]string{
+		"TaskID": taskID, "AgentID": agentID, "AgentType": agentType, "Operator": operator,
+		"CommandLine": commandLine, "Comment": comment, "Timestamp": timestamp,
+		"Status": status, "SentAt": sentAt, "CompletedAt": completedAt, "JobWire": jobWire,
+	}
+	if includeOutput {
+		m["Output"] = output
+	}
+	return m
+}
+
+func scanTaskRowsWithJobWire(rows taskRows, includeOutput bool) []map[string]string {
+	var tasks []map[string]string
+	for rows.Next() {
+		if m := scanTaskRowWithJobWire(rows, includeOutput); m != nil {
 			tasks = append(tasks, m)
 		}
 	}

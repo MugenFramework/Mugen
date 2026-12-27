@@ -77,6 +77,15 @@ func handleDemonAgent(Teamserver agent.TeamServer, Header agent.Header, External
 		Agent = Teamserver.AgentInstance(Header.AgentID)
 		Agent.UpdateLastCallback(Teamserver)
 
+		aeadInbound := false
+		if p, ok := agent.DemonDecryptInbound(Agent, Header.Data); ok {
+			Header.Data = p
+			aeadInbound = true
+		} else if len(Header.Data.Buffer()) > 0 && Header.Data.Buffer()[0] == agent.TenguFrameAEADv2 {
+			logger.Warn(fmt.Sprintf("Demon %x: AEAD v2 decrypt failed", Header.AgentID))
+			return Response, false
+		}
+
 		// while we can read a command and request id, parse new packages
 		first_iter := true
 		asked_for_jobs := false
@@ -103,8 +112,10 @@ func handleDemonAgent(Teamserver agent.TeamServer, Header agent.Header, External
 
 			if first_iter {
 				first_iter = false
-				// if the message is not a reconnect, decrypt the buffer
-				Header.Data.DecryptBuffer(Agent.Encryption.AESKey, Agent.Encryption.AESIv)
+				if !aeadInbound {
+					// if the message is not a reconnect, decrypt the buffer
+					Header.Data.DecryptBuffer(Agent.Encryption.AESKey, Agent.Encryption.AESIv)
+				}
 			}
 
 			/* The agent is sending us the result of a task */
@@ -117,13 +128,17 @@ func handleDemonAgent(Teamserver agent.TeamServer, Header agent.Header, External
 		}
 
 		/* if there is no job then just reply with a COMMAND_NOJOB */
-		if asked_for_jobs == false || len(Agent.JobQueue) == 0 {
+		if asked_for_jobs == false || !Agent.HasQueuedJobs() {
 			var NoJob = []agent.Job{{
 				Command: agent.COMMAND_NOJOB,
 				Data:    []interface{}{},
 			}}
 
-			var Payload = agent.BuildPayloadMessage(NoJob, Agent.Encryption.AESKey, Agent.Encryption.AESIv)
+			Payload, packErr := agent.DemonWriteJobResponse(Agent, NoJob)
+			if packErr != nil {
+				logger.Error("Demon AEAD response: " + packErr.Error())
+				return Response, false
+			}
 
 			_, err = Response.Write(Payload)
 			if err != nil {
@@ -133,10 +148,12 @@ func handleDemonAgent(Teamserver agent.TeamServer, Header agent.Header, External
 
 		} else {
 			/* if there is a job then send the Task Queue */
-			var (
-				job     = Agent.GetQueuedJobs()
-				payload = agent.BuildPayloadMessage(job, Agent.Encryption.AESKey, Agent.Encryption.AESIv)
-			)
+			job := Agent.GetQueuedJobs()
+			payload, packErr := agent.DemonWriteJobResponse(Agent, job)
+			if packErr != nil {
+				logger.Error("Demon AEAD response: " + packErr.Error())
+				return Response, false
+			}
 
 			Teamserver.TaskMarkSent(job)
 
@@ -267,6 +284,13 @@ func handleDemonAgent(Teamserver agent.TeamServer, Header agent.Header, External
 
 	} else {
 		logger.Debug("Agent does not exists. hope this is a register request")
+
+		if opened, ok := agent.TenguOpenInitBody(Teamserver.TenguInitPSK(), Header.Data); !ok {
+			logger.Debug("Demon: failed to decrypt INIT body")
+			return Response, false
+		} else {
+			Header.Data = opened
+		}
 
 		var (
 			Command = Header.Data.ParseInt32()

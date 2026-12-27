@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"Mugen/pkg/agent"
-	"Mugen/pkg/common/packer"
 	"Mugen/pkg/common/parser"
 	"Mugen/pkg/logger"
 )
@@ -29,7 +28,7 @@ func handleTenguAgent(Teamserver agent.TeamServer, Header agent.Header, External
 		// used to skip decrypt, fail the parse, and still refresh health - so the
 		// session looked alive while jobs never reached COMMAND_GET_JOB.
 		if len(Agent.Encryption.ChaCha20Key) == 32 {
-			decrypted, ok := agent.TenguDecrypt(Agent.Encryption.ChaCha20Key, Header.Data)
+			decrypted, ok := agent.TenguDecryptInbound(Agent, Header.Data)
 			if !ok {
 				logger.Error(fmt.Sprintf("Tengu %s: failed to decrypt check-in", Agent.DisplayID))
 				return Response, false
@@ -52,7 +51,7 @@ func handleTenguAgent(Teamserver agent.TeamServer, Header agent.Header, External
 		if Command == agent.COMMAND_GET_JOB {
 			// Agent is polling for jobs.
 			var payload []byte
-			if len(Agent.JobQueue) == 0 {
+			if !Agent.HasQueuedJobs() {
 				noJob := []agent.Job{{Command: agent.COMMAND_NOJOB}}
 				payload = agent.BuildTenguMessage(noJob)
 			} else {
@@ -63,7 +62,7 @@ func handleTenguAgent(Teamserver agent.TeamServer, Header agent.Header, External
 
 			// Encrypt response if the agent session is encrypted.
 			if len(Agent.Encryption.ChaCha20Key) == 32 {
-				enc, encErr := agent.TenguEncrypt(Agent.Encryption.ChaCha20Key, payload)
+				enc, encErr := agent.TenguEncryptOutbound(Agent, payload)
 				if encErr != nil {
 					logger.Error("Tengu: failed to encrypt response: " + encErr.Error())
 					return Response, false
@@ -90,6 +89,13 @@ func handleTenguAgent(Teamserver agent.TeamServer, Header agent.Header, External
 		}
 
 	} else {
+		if opened, ok := agent.TenguOpenInitBody(Teamserver.TenguInitPSK(), Header.Data); !ok {
+			logger.Debug("Tengu: failed to decrypt INIT body")
+			return Response, false
+		} else {
+			Header.Data = opened
+		}
+
 		// Not registered yet - expect DEMON_INIT (99).
 		if !Header.Data.CanIRead([]parser.ReadType{parser.ReadInt32}) {
 			logger.Debug("Tengu: not enough data for command read")
@@ -121,22 +127,23 @@ func handleTenguAgent(Teamserver agent.TeamServer, Header agent.Header, External
 		Teamserver.AgentAdd(Agent)
 		Teamserver.AgentSendNotify(Agent)
 
-		// Respond with the confirmed AgentID (4 bytes LE). INIT is always cleartext.
-		var Pk = packer.NewPacker(nil, nil)
-		Pk.AddUInt32(uint32(Header.AgentID))
-		Build := Pk.Build()
-
-		// Overwrite with raw LE encoding (packer doesn't encrypt with nil keys).
 		rawID := make([]byte, 4)
 		binary.LittleEndian.PutUint32(rawID, uint32(Header.AgentID))
 
-		_, err = Response.Write(rawID)
+		if Teamserver.TenguEncryptInitResponse() && len(Agent.Encryption.ChaCha20Key) == 32 {
+			enc, encErr := agent.TenguEncrypt(Agent.Encryption.ChaCha20Key, rawID)
+			if encErr != nil {
+				logger.Error("Tengu: encrypt init response: " + encErr.Error())
+				return Response, false
+			}
+			_, err = Response.Write(enc)
+		} else {
+			_, err = Response.Write(rawID)
+		}
 		if err != nil {
 			logger.Error("Tengu: couldn't write init response: " + err.Error())
 			return Response, false
 		}
-
-		_ = Build
 		logger.Debug(fmt.Sprintf("Tengu agent registered: %s (%s@%s)", Agent.DisplayID, Agent.Info.Username, Agent.Info.Hostname))
 	}
 

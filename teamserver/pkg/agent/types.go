@@ -70,6 +70,10 @@ type TeamServer interface {
 	GetDotNetPipeTemplate() string
 
 	SendLogs() bool
+
+	TenguEncryptInitResponse() bool
+
+	TenguInitPSK() []byte
 }
 
 type Job struct {
@@ -146,8 +150,9 @@ type Agent struct {
 	Notes      string // free-form operator notes, shared across operators
 	Color      string // session table highlight: Red, Blue, Yellow, Pink, Green, Purple, Orange (empty if unset)
 	Hidden     bool   // parked out of the session table; still in Ops → Callbacks
-	JobQueue   []Job
-	Tasks      []Job
+	JobQueue    []Job
+	jobQueueMtx sync.Mutex
+	Tasks       []Job
 	SessionDir string
 	Active     bool
 	Reason     string
@@ -175,7 +180,14 @@ type Agent struct {
 		AESIv       []byte
 		ChaCha20Key []byte // Tengu application-layer encryption key (32B)
 	}
-	TaskedOnce bool
+	TenguUsesAEAD bool
+	TenguRecvSeq  uint64
+	TenguSendSeq  uint64
+
+	DemonUsesAEAD bool
+	DemonRecvSeq  uint64
+	DemonSendSeq  uint64
+	TaskedOnce    bool
 
 	TenguSocks5   *TenguSocks5
 	TenguRportfwd *TenguRportfwd
@@ -183,6 +195,8 @@ type Agent struct {
 	// Set by the teamserver to persist tunnel state across restarts.
 	TunnelSave   func(tunnelType string, bindPort int, remoteHost string, remotePort int)
 	TunnelRemove func(tunnelType string, bindPort int)
+	// OnJobQueued persists operator tasks (set by teamserver; optional).
+	OnJobQueued func(job Job)
 	// ResourceGet resolves a teamserver-stored resource name to a filesystem path.
 	ResourceGet func(name string) (path string, ok bool)
 

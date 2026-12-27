@@ -1,10 +1,15 @@
 #include <Mugen/Connector.hpp>
 #include <Mugen/Mugen.hpp>
+#include <Mugen/Version.hpp>
+#include <Util/operator_kex.hpp>
+#include <Util/operator_ws_aead.h>
 #include <UserInterface/Widgets/TeamserverTabSession.h>
 #include <UserInterface/SmallWidgets/EventViewer.hpp>
 #include <QCryptographicHash>
 #include <QMap>
 #include <QBuffer>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <exception>
 
 namespace {
@@ -86,10 +91,84 @@ Connector::Connector( Util::ConnectionInfo* ConnectionInfo )
     Socket->open( QUrl( Server ) );
 }
 
+QByteArray Connector::openOperatorMessage( const QByteArray& message ) const
+{
+    if ( !OperatorWSAEADActive || OperatorSessionKey.size() != 32 )
+        return message;
+
+    const auto doc = QJsonDocument::fromJson( message );
+    if ( !doc.isObject() || !doc.object().contains( "Enc" ) )
+        return message;
+
+    const QByteArray frame = QByteArray::fromBase64( doc.object().value( "Enc" ).toString().toLatin1() );
+    uint8_t*     plain     = nullptr;
+    size_t       plainLen  = 0;
+    uint64_t     recvSeq   = OperatorRecvSeq;
+    if ( operator_ws_open( reinterpret_cast<const uint8_t*>( OperatorSessionKey.constData() ),
+                           &recvSeq,
+                           reinterpret_cast<const uint8_t*>( frame.constData() ),
+                           static_cast<size_t>( frame.size() ),
+                           &plain,
+                           &plainLen ) != 0 ) {
+        return {};
+    }
+    const QByteArray out = QByteArray( reinterpret_cast<const char*>( plain ), static_cast<int>( plainLen ) );
+    free( plain );
+    const_cast<Connector*>( this )->OperatorRecvSeq = recvSeq;
+    return out;
+}
+
+QByteArray Connector::sealOperatorMessage( const QByteArray& plain ) const
+{
+    if ( !OperatorWSAEADActive || OperatorSessionKey.size() != 32 )
+        return plain;
+
+    uint8_t* frame    = nullptr;
+    size_t   frameLen = 0;
+    uint64_t sendSeq  = OperatorSendSeq;
+    if ( operator_ws_seal( reinterpret_cast<const uint8_t*>( OperatorSessionKey.constData() ),
+                           &sendSeq,
+                           reinterpret_cast<const uint8_t*>( plain.constData() ),
+                           static_cast<size_t>( plain.size() ),
+                           &frame,
+                           &frameLen ) != 0 ) {
+        return {};
+    }
+    const QByteArray wrapped = QByteArray( reinterpret_cast<const char*>( frame ), static_cast<int>( frameLen ) );
+    free( frame );
+    const_cast<Connector*>( this )->OperatorSendSeq = sendSeq;
+
+    QJsonObject env;
+    env.insert( "Enc", QString::fromLatin1( wrapped.toBase64() ) );
+    return QJsonDocument( env ).toJson( QJsonDocument::Compact );
+}
+
+void Connector::activateOperatorKEXFromLogin( const Util::Packager::PPackage& package )
+{
+    const auto it = package->Body.Info.find( "OperatorKEXServerPub" );
+    if ( it == package->Body.Info.end() || it->second.empty() )
+        return;
+    if ( OperatorKEXPrivateKey.size() != 32 )
+        return;
+
+    const QByteArray serverPub = QByteArray::fromHex( QString::fromStdString( it->second ).toLatin1() );
+    OperatorSessionKey         = Util::operatorSessionKey( OperatorKEXPrivateKey, serverPub );
+    if ( OperatorSessionKey.size() != 32 )
+        return;
+    OperatorWSAEADActive = true;
+    OperatorSendSeq      = 0;
+    OperatorRecvSeq      = 0;
+}
+
 void Connector::handleBinaryMessage( const QByteArray& Message )
 {
     try {
-        auto Package = MugenSpace::Packager::DecodePackage( Message );
+        const QByteArray payload = openOperatorMessage( Message );
+        if ( payload.isEmpty() && OperatorWSAEADActive && Message.contains( "\"Enc\"" ) ) {
+            spdlog::warn( "Operator WS decrypt failed" );
+            return;
+        }
+        auto Package = MugenSpace::Packager::DecodePackage( payload.isEmpty() ? Message : payload );
 
         if ( Package == nullptr ) {
             spdlog::warn( "Ignored invalid teamserver package ({} bytes)", Message.size() );
@@ -154,8 +233,16 @@ void Connector::SendLogin()
     Head.Time               = CurrentTime().toStdString();
 
     Body.SubEvent           = Util::Packager::InitConnection::Login;
-    Body.Info[ "User" ]     = this->Teamserver->User.toStdString();
-    Body.Info[ "Password" ] = QCryptographicHash::hash( this->Teamserver->Password.toLocal8Bit(), QCryptographicHash::Sha3_256 ).toHex().toStdString();
+    Body.Info[ "User" ]          = this->Teamserver->User.toStdString();
+    Body.Info[ "Password" ]      = QCryptographicHash::hash( this->Teamserver->Password.toLocal8Bit(), QCryptographicHash::Sha3_256 ).toHex().toStdString();
+    Body.Info[ "ClientVersion" ] = MUGEN_CLIENT_VERSION;
+    if ( !MugenX::Teamserver.TLSFingerprint.isEmpty() )
+        Body.Info[ "ObservedTeamserverTLS" ] = MugenX::Teamserver.TLSFingerprint.toStdString();
+
+    OperatorKEXPrivateKey = Util::operatorKEXGeneratePrivateKey();
+    const QByteArray clientPub = Util::operatorKEXPublicKey( OperatorKEXPrivateKey );
+    if ( clientPub.size() == 32 )
+        Body.Info[ "OperatorKEXClientPub" ] = clientPub.toHex().toStdString();
 
     Package.Head = Head;
     Package.Body = Body;
@@ -170,5 +257,10 @@ void Connector::SendPackage( Util::Packager::PPackage Package )
         return;
     }
 
-    Socket->sendBinaryMessage( Packager->EncodePackage( *Package ).toJson( QJsonDocument::Compact ) );
+    QByteArray wire = Packager->EncodePackage( *Package ).toJson( QJsonDocument::Compact );
+    const bool cleartextLogin = Package->Head.Event == Util::Packager::InitConnection::Type
+        && Package->Body.SubEvent == Util::Packager::InitConnection::Login;
+    if ( OperatorWSAEADActive && !cleartextLogin )
+        wire = sealOperatorMessage( wire );
+    Socket->sendBinaryMessage( wire );
 }

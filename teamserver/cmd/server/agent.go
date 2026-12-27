@@ -12,6 +12,7 @@ import (
 	"strconv"
 
 	"Mugen/pkg/agent"
+	"Mugen/pkg/colors"
 	"Mugen/pkg/db"
 	"Mugen/pkg/events"
 	"Mugen/pkg/packager"
@@ -213,9 +214,31 @@ func (t *Teamserver) AgentUpdate(agent *agent.Agent) {
 func (t *Teamserver) Died(Agent *agent.Agent) {
 	Agent.SocksCloseAll(false)
 	Agent.Active = false
+	Agent.ClearJobQueue()
+	t.failOpenTasksForAgent(Agent)
 	t.UnlinkFromAll(Agent)
 	t.EventAgentMark(Agent.DisplayID, "Dead")
 	t.AgentUpdate(Agent)
+}
+
+func (t *Teamserver) failOpenTasksForAgent(ag *agent.Agent) {
+	if t.DB == nil || ag == nil {
+		return
+	}
+	now := time.Now().UTC().Format("02/01/2006 15:04:05")
+	seen := make(map[string]struct{})
+	for _, id := range []string{ag.NameID, ag.DisplayID} {
+		if id == "" {
+			continue
+		}
+		for _, taskID := range t.DB.TaskFailOpenForAgent(id, now) {
+			if _, ok := seen[taskID]; ok {
+				continue
+			}
+			seen[taskID] = struct{}{}
+			t.broadcastTask(taskID)
+		}
+	}
 }
 
 func (t *Teamserver) UnlinkFromAll(Agent *agent.Agent) {
@@ -323,8 +346,67 @@ func (t *Teamserver) AgentAdd(Agent *agent.Agent) []*agent.Agent {
 	Agent.ResourceGet = func(name string) (string, bool) {
 		return t.DB.ResourceGet(name)
 	}
+	Agent.OnJobQueued = func(job agent.Job) {
+		t.persistQueuedJob(job)
+	}
 
 	return t.Agents.AgentsAppend(Agent)
+}
+
+func (t *Teamserver) persistQueuedJob(job agent.Job) {
+	if t.DB == nil || job.TaskID == "" {
+		return
+	}
+	wire, err := agent.MarshalJob(job)
+	if err != nil {
+		logger.Debug("persistQueuedJob: " + err.Error())
+		return
+	}
+	_ = t.DB.TaskSetJobWire(job.TaskID, wire)
+}
+
+func (t *Teamserver) restoreQueuedJobs() int {
+	if t.DB == nil {
+		return 0
+	}
+	t.DB.TaskRewindSentWithJobWire()
+	seen := make(map[string]struct{})
+	var restored int
+	for _, ag := range t.Agents.Agents {
+		if ag == nil {
+			continue
+		}
+		ids := []string{ag.NameID, ag.DisplayID}
+		for _, agentID := range ids {
+			if agentID == "" {
+				continue
+			}
+			for _, row := range t.DB.TaskListPendingWithJobWire(agentID) {
+				taskID := row["TaskID"]
+				if taskID == "" {
+					continue
+				}
+				if _, dup := seen[taskID]; dup {
+					continue
+				}
+				seen[taskID] = struct{}{}
+				job, err := agent.UnmarshalJob(row["JobWire"])
+				if err != nil {
+					logger.Debug("restoreQueuedJobs " + taskID + ": " + err.Error())
+					continue
+				}
+				saved := ag.OnJobQueued
+				ag.OnJobQueued = nil
+				ag.AddJobToQueue(job)
+				ag.OnJobQueued = saved
+				restored++
+			}
+		}
+	}
+	if restored > 0 {
+		logger.Info(fmt.Sprintf("Restored %v queued job(s) from task history", colors.Green(restored)))
+	}
+	return restored
 }
 
 func (t *Teamserver) AgentSendNotify(Agent *agent.Agent) {
@@ -466,6 +548,9 @@ func (t *Teamserver) noteTaskConsole(taskID string, output map[string]string) {
 	}
 	now := time.Now().UTC().Format("02/01/2006 15:04:05")
 	if t.DB.TaskAdvanceStatus(taskID, status, now) {
+		if status == "completed" || status == "error" {
+			_ = t.DB.TaskClearJobWire(taskID)
+		}
 		t.broadcastTask(taskID)
 	}
 }
@@ -547,6 +632,14 @@ func (t *Teamserver) AgentCallback(DemonID string, Time string) {
 
 func (t *Teamserver) SendLogs() bool {
 	return t.Flags.Server.SendLogs
+}
+
+func (t *Teamserver) TenguEncryptInitResponse() bool {
+	return t.EncryptTenguInitResponse
+}
+
+func (t *Teamserver) TenguInitPSK() []byte {
+	return t.TenguInitPSKBytes
 }
 
 func (t *Teamserver) GetDotNetPipeTemplate() string {

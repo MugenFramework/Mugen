@@ -20,8 +20,16 @@ namespace MugenNamespace
         MugenSpace::Packager* Packager   = nullptr;
         QTimer*                 Heartbeat  = nullptr;
 
+        QByteArray OperatorKEXPrivateKey;
+        QByteArray OperatorSessionKey;
+        uint64_t   OperatorSendSeq    = 0;
+        uint64_t   OperatorRecvSeq    = 0;
+        bool       OperatorWSAEADActive = false;
+
         void handleBinaryMessage( const QByteArray& Message );
         void startHeartbeat();
+        QByteArray openOperatorMessage( const QByteArray& message ) const;
+        QByteArray sealOperatorMessage( const QByteArray& plain ) const;
 
     public:
         QString ErrorString = nullptr;
@@ -33,6 +41,7 @@ namespace MugenNamespace
 
         void SendLogin();
         void SendPackage( Util::Packager::PPackage package );
+        void activateOperatorKEXFromLogin( const Util::Packager::PPackage& package );
     };
 }
 

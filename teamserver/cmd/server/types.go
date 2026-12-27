@@ -29,6 +29,11 @@ type Client struct {
 	Authenticated bool
 	SessionID     string
 	Mutex         sync.Mutex
+
+	OperatorSessionKey  []byte
+	OperatorSendSeq     uint64
+	OperatorRecvSeq     uint64
+	OperatorWSAEADActive bool
 }
 
 type Users struct {
@@ -96,4 +101,13 @@ type Teamserver struct {
 		Compiler32 string
 		Nasm       string
 	}
+
+	OperatorAuthBackoff *operatorAuthBackoff
+
+	// TeamserverTLSFingerprint is the SHA-256 pin of the operator WebSocket TLS cert (colon-separated).
+	TeamserverTLSFingerprint string
+
+	EncryptTenguInitResponse bool
+	RequireOperatorSessionKEX bool
+	TenguInitPSKBytes       []byte
 }

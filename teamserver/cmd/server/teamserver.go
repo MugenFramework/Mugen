@@ -3,6 +3,7 @@ package server
 import "C"
 import (
 	"Mugen/pkg/agent"
+	"Mugen/pkg/auth"
 	"Mugen/pkg/common/certs"
 	"Mugen/pkg/db"
 	"Mugen/pkg/service"
@@ -23,7 +24,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
-	"golang.org/x/crypto/sha3"
 
 	"Mugen/pkg/colors"
 	"Mugen/pkg/common"
@@ -42,7 +42,8 @@ func NewTeamserver(DatabasePath string) *Teamserver {
 		return nil
 	} else {
 		return &Teamserver{
-			DB: d,
+			DB:                  d,
+			OperatorAuthBackoff: newOperatorAuthBackoff(),
 		}
 	}
 }
@@ -156,6 +157,7 @@ func (t *Teamserver) Start() {
 	if fp, fpErr := certs.SHA256Fingerprint(Cert); fpErr != nil {
 		logger.Error("Couldn't compute TLS fingerprint: " + fpErr.Error())
 	} else {
+		t.TeamserverTLSFingerprint = fp
 		logger.Info("TLS SHA-256: " + colors.Blue(fp))
 	}
 
@@ -570,6 +572,8 @@ func (t *Teamserver) Start() {
 		}
 	}
 
+	t.restoreQueuedJobs()
+
 	// notify the clients
 	for _, Agent := range Agents {
 		t.AgentSendNotify(Agent)
@@ -677,25 +681,27 @@ func (t *Teamserver) handleRequest(id string) {
 		}
 	}
 
-	isExist := false
-	t.Clients.Range(func(key, value any) bool {
-		if client.Username == pk.Head.User {
-			err := t.SendEvent(id, events.UserAlreadyExits())
-			if err != nil {
-				logger.Error("couldn't send event to client "+colors.Yellow(id)+":", err)
-			}
-			t.RemoveClient(id)
-			isExist = true
-			return false
+	operatorIP := operatorIPFromAddr(client.GlobalIP)
+	if t.OperatorAuthBackoff != nil {
+		if waited := t.OperatorAuthBackoff.waitBeforeAttempt(operatorIP); waited > 0 {
+			logger.Warn("Operator auth backoff for " + colors.Yellow(operatorIP) + ": delayed " + waited.String())
 		}
-		return true
-	})
-	if isExist {
-		return
 	}
-	if !t.ClientAuthenticate(pk) {
+
+	authOK := t.ClientAuthenticate(pk)
+	if t.OperatorAuthBackoff != nil {
+		if authOK {
+			t.OperatorAuthBackoff.onSuccess(operatorIP)
+		} else {
+			if delay := t.OperatorAuthBackoff.onFailure(operatorIP); delay > 0 {
+				logger.Warn("Operator auth failure from " + colors.Red(operatorIP) + ": next attempt delayed up to " + delay.String())
+			}
+		}
+	}
+
+	if !authOK {
 		logger.Error("Client [User: " + pk.Body.Info["User"].(string) + "] failed to Authenticate! (" + colors.Red(client.GlobalIP) + ")")
-		err := t.SendEvent(id, events.Authenticated(false))
+		err := t.SendEvent(id, events.Authenticated(false, "", ""))
 		if err != nil {
 			logger.Error("client (" + colors.Red(id) + ") error while sending authenticate message: " + colors.Red(err))
 		}
@@ -705,13 +711,27 @@ func (t *Teamserver) handleRequest(id string) {
 		}
 		return
 	} else {
+		username := pk.Body.Info["User"].(string)
+		t.disconnectOtherOperatorSessions(username, id)
 
-		logger.Good("User <" + colors.Blue(pk.Body.Info["User"].(string)) + "> " + colors.Green("Authenticated"))
+		logger.Good("User <" + colors.Blue(username) + "> " + colors.Green("Authenticated"))
 
 		client.Authenticated = true
 		client.ClientID = id
+		if v, ok := pk.Body.Info["ClientVersion"].(string); ok {
+			client.ClientVersion = v
+		}
 
-		err := t.SendEvent(id, events.Authenticated(true))
+		serverKEXPub, kexErr := t.establishOperatorSessionKEX(client, pk)
+		if kexErr != nil {
+			logger.Debug("Operator session KEX failed: " + kexErr.Error())
+			_ = t.SendEvent(id, events.Authenticated(false, "", ""))
+			_ = client.Connection.Close()
+			t.RemoveClient(id)
+			return
+		}
+
+		err := t.SendEvent(id, events.Authenticated(true, t.TeamserverTLSFingerprint, serverKEXPub))
 		if err != nil {
 			logger.Error("client (" + colors.Red(id) + ") error while sending authenticate message:" + colors.Red(err))
 		}
@@ -755,7 +775,17 @@ func (t *Teamserver) handleRequest(id string) {
 			return
 		}
 
-		pk := client.Packager.CreatePackage(string(EventPackage))
+		eventBody := EventPackage
+		if client.Authenticated && client.OperatorWSAEADActive {
+			opened, openErr := client.openOperatorWS(EventPackage)
+			if openErr != nil {
+				logger.Warn("Operator WS decrypt failed for " + colors.Blue(client.Username) + ": " + openErr.Error())
+				continue
+			}
+			eventBody = opened
+		}
+
+		pk := client.Packager.CreatePackage(string(eventBody))
 		if !operatorPackageValid(pk) {
 			logger.Warn("Ignored invalid operator package from " + colors.Blue(client.Username))
 			continue
@@ -777,6 +807,17 @@ func (t *Teamserver) SetProfile(path string) {
 		logger.Error("Profile error:", colors.Red(err))
 		os.Exit(1)
 	}
+	if t.Profile.Config.Server != nil {
+		t.EncryptTenguInitResponse = t.Profile.Config.Server.EncryptTenguInitResponse
+		t.RequireOperatorSessionKEX = t.Profile.Config.Server.RequireOperatorSessionKEX
+		if hexPSK := t.Profile.Config.Server.TenguInitPSK; hexPSK != "" {
+			if b, err := hex.DecodeString(hexPSK); err == nil && len(b) == 32 {
+				t.TenguInitPSKBytes = b
+			} else {
+				logger.Warn("Ignoring invalid Teamserver.TenguInitPSK (want 64 hex chars)")
+			}
+		}
+	}
 }
 
 func (t *Teamserver) ClientAuthenticate(pk packager.Package) bool {
@@ -784,36 +825,48 @@ func (t *Teamserver) ClientAuthenticate(pk packager.Package) bool {
 		if pk.Body.SubEvent == packager.Type.InitConnection.OAuthRequest {
 			if t.Profile != nil {
 				if t.Profile.Config.Operators != nil {
-					var (
-						UserPassword string
-						UserName     string
-						PassHash     = sha3.New256()
-						UserFound    = false
-					)
+					minVer := ""
+					if t.Profile.Config.Server != nil {
+						minVer = t.Profile.Config.Server.MinClientVersion
+					}
+					clientVer, _ := pk.Body.Info["ClientVersion"].(string)
+					if !utils.VersionAtLeast(clientVer, minVer) {
+						logger.Debug("Operator client version rejected (client=" + clientVer + " min=" + minVer + ")")
+						return false
+					}
 
-					// search for operator
-					for _, User := range t.Profile.Config.Operators.Users {
-						if User.Name == pk.Head.User {
-							UserName = User.Name
-							UserFound = true
-
-							PassHash.Write([]byte(User.Password))
-							UserPassword = hex.EncodeToString(PassHash.Sum(nil))
-
-							logger.Debug("Found User: " + User.Name)
+					if t.Profile.Config.Server != nil {
+						if pin := t.Profile.Config.Server.PinTeamserverTLS; pin != "" {
+							observed, _ := pk.Body.Info["ObservedTeamserverTLS"].(string)
+							if !certs.FingerprintMatch(observed, pin) {
+								logger.Debug("Operator TLS pin rejected (observed=" + observed + ")")
+								return false
+							}
 						}
 					}
 
-					// check if the operator was even found
-					if UserFound {
-						if pk.Body.Info["Password"].(string) == UserPassword {
-							logger.Debug("User " + colors.Red(UserName) + " is authenticated")
+					clientHash, _ := pk.Body.Info["Password"].(string)
+					var userFound bool
+
+					for _, user := range t.Profile.Config.Operators.Users {
+						if user.Name != pk.Head.User {
+							continue
+						}
+						userFound = true
+						if user.Password == "" && user.PasswordKDF == "" {
+							logger.Debug("Operator " + user.Name + " has no Password or PasswordKDF")
+							break
+						}
+						if auth.VerifyOperatorLogin(user.Password, user.PasswordKDF, clientHash) {
+							logger.Debug("User " + colors.Red(user.Name) + " is authenticated")
 							return true
 						}
-					} else {
-						logger.Debug("User not found")
+						break
 					}
 
+					if !userFound {
+						logger.Debug("User not found")
+					}
 					logger.Debug("User not authenticated")
 				}
 
@@ -929,9 +982,22 @@ func (t *Teamserver) SendEvent(id string, pk packager.Package) error {
 	value, isOk := t.Clients.Load(id)
 	if isOk {
 		client := value.(*Client)
+		if client.Connection == nil {
+			return errors.New("client has no websocket connection")
+		}
 		client.Mutex.Lock()
 
-		err = client.Connection.WriteMessage(websocket.BinaryMessage, buffer.Bytes())
+		out := buffer.Bytes()
+		if client.OperatorWSAEADActive && !operatorEventCleartext(pk) {
+			sealed, sealErr := client.sealOperatorWS(out)
+			if sealErr != nil {
+				client.Mutex.Unlock()
+				return sealErr
+			}
+			out = sealed
+		}
+
+		err = client.Connection.WriteMessage(websocket.BinaryMessage, out)
 		if err != nil {
 			// TODO: comment this line out as it seems to crash the server
 			//t.Clients[id].Mutex.Unlock()

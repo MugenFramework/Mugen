@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"io"
 	"net/http"
 	"strings"
 
@@ -35,6 +34,7 @@ type DoH struct {
 	Server    *http.Server
 	engine    *gin.Engine
 	state     *dnsState
+	rateLimit *agentIPRateLimiter
 
 	TLS struct {
 		Cert []byte
@@ -45,7 +45,10 @@ type DoH struct {
 }
 
 func NewDoH() *DoH {
-	d := &DoH{state: newDNSState()}
+	d := &DoH{
+		state:     newDNSState(),
+		rateLimit: newAgentIPRateLimiter(AgentIPRateLimitPerMinute),
+	}
 	d.engine = gin.New()
 	return d
 }
@@ -109,8 +112,20 @@ func (d *DoH) handleDoH(ctx *gin.Context) {
 		return
 	}
 
-	body, err := io.ReadAll(ctx.Request.Body)
-	if err != nil || len(body) == 0 {
+	clientIP := listenerClientIP(ctx, false)
+	if d.rateLimit != nil && !d.rateLimit.allow(clientIP) {
+		logger.Warn("DoH rate limit exceeded from " + clientIP)
+		ctx.Status(http.StatusTooManyRequests)
+		return
+	}
+
+	body, err := readDoHBody(ctx.Request.Body)
+	if err != nil {
+		logger.Warn("DoH body: " + err.Error())
+		ctx.Status(http.StatusRequestEntityTooLarge)
+		return
+	}
+	if len(body) == 0 {
 		ctx.Status(http.StatusBadRequest)
 		return
 	}

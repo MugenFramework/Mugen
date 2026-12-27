@@ -47,11 +47,8 @@ func DatabaseNew(dbpath string) (*DB, error) {
 			return nil, err
 		}
 
-	} else {
-
-		/* migrate existing db to add new columns */
-		db.migrate()
-
+	} else if err = db.runMigrations(); err != nil {
+		return nil, err
 	}
 
 	return db, nil
@@ -85,39 +82,13 @@ func (db *DB) init() error {
 		return err
 	}
 
-	_, err = db.db.Exec(`CREATE TABLE "TS_TaskHistory" ("TaskID" text UNIQUE, "AgentID" text, "AgentType" text, "Operator" text, "CommandLine" text, "Output" text DEFAULT '', "Comment" text DEFAULT '', "Timestamp" text, "Status" text DEFAULT 'queued', "SentAt" text DEFAULT '', "CompletedAt" text DEFAULT '');`)
+	_, err = db.db.Exec(`CREATE TABLE "TS_TaskHistory" ("TaskID" text UNIQUE, "AgentID" text, "AgentType" text, "Operator" text, "CommandLine" text, "Output" text DEFAULT '', "Comment" text DEFAULT '', "Timestamp" text, "Status" text DEFAULT 'queued', "SentAt" text DEFAULT '', "CompletedAt" text DEFAULT '', "JobWire" text DEFAULT '');`)
 	if err != nil {
 		return err
 	}
 
-	return nil
-}
-
-func (db *DB) migrate() {
-	// add MagicValue column to existing DBs that don't have it
-	db.db.Exec(`ALTER TABLE TS_Agents ADD COLUMN "MagicValue" int DEFAULT 0`)
-	// add Alias column to existing DBs that don't have it
-	db.db.Exec(`ALTER TABLE TS_Agents ADD COLUMN "Alias" text DEFAULT ''`)
-	// notes & tags used to live in the client SQLite; persist them teamserver-side
-	db.db.Exec(`ALTER TABLE TS_Agents ADD COLUMN "Tags" text DEFAULT ''`)
-	db.db.Exec(`ALTER TABLE TS_Agents ADD COLUMN "Notes" text DEFAULT ''`)
-	db.db.Exec(`ALTER TABLE TS_Agents ADD COLUMN "Color" text DEFAULT ''`)
-	db.db.Exec(`ALTER TABLE TS_Agents ADD COLUMN "Hidden" int DEFAULT 0`)
-	// Tengu session key: without this, check-ins update health after a restart but jobs never decrypt
-	db.db.Exec(`ALTER TABLE TS_Agents ADD COLUMN "ChaCha20Key" text DEFAULT ''`)
-	// add TS_Tunnels table if this is an existing DB without it
-	db.db.Exec(`CREATE TABLE IF NOT EXISTS "TS_Tunnels" ("AgentID" text, "Type" text, "BindPort" int, "RemoteHost" text, "RemotePort" int)`)
-	// add TS_Resources table if this is an existing DB without it
-	db.db.Exec(`CREATE TABLE IF NOT EXISTS "TS_Resources" ("Name" text UNIQUE, "Path" text, "Kind" text, "Size" int, "AddedAt" text, "User" text, "Hash" text)`)
-	// add User and Hash columns if this is an existing TS_Resources without them
-	db.db.Exec(`ALTER TABLE TS_Resources ADD COLUMN "User" text DEFAULT ''`)
-	db.db.Exec(`ALTER TABLE TS_Resources ADD COLUMN "Hash" text DEFAULT ''`)
-	// add TS_TaskHistory table if this is an existing DB without it
-	db.db.Exec(`CREATE TABLE IF NOT EXISTS "TS_TaskHistory" ("TaskID" text UNIQUE, "AgentID" text, "AgentType" text, "Operator" text, "CommandLine" text, "Output" text DEFAULT '', "Comment" text DEFAULT '', "Timestamp" text, "Status" text DEFAULT 'queued', "SentAt" text DEFAULT '', "CompletedAt" text DEFAULT '')`)
-	// existing history rows are already done; new columns default to completed
-	db.db.Exec(`ALTER TABLE TS_TaskHistory ADD COLUMN "Status" text DEFAULT 'completed'`)
-	db.db.Exec(`ALTER TABLE TS_TaskHistory ADD COLUMN "SentAt" text DEFAULT ''`)
-	db.db.Exec(`ALTER TABLE TS_TaskHistory ADD COLUMN "CompletedAt" text DEFAULT ''`)
+	db.ensureMetaTable()
+	return db.setSchemaVersion(SchemaVersionCurrent)
 }
 
 func (db *DB) Existed() bool {

@@ -70,6 +70,7 @@ type (
 
 		GinEngine *gin.Engine
 		Server    *http.Server
+		rateLimit *agentIPRateLimiter
 
 		TLS struct {
 			Cert []byte
@@ -105,6 +106,7 @@ type (
 		engine     *gin.Engine
 		Teamserver agent.TeamServer
 		Data       map[string]any
+		rateLimit  *agentIPRateLimiter
 	}
 
 	Service struct {

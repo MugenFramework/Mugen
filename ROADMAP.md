@@ -163,66 +163,150 @@ The implant stays small: C2, filesystem, exec, pivot. New Linux tricks are ELF B
 
 Branch: `develop/v0.3/the-girl-downstairs`
 
-**North star (agreed): operational trust** - client stable on long engagements, teamserver auth you can expose, multi-operator visibility in the UI.
+**North star:** operational trust - inherited architecture is acceptable only if it is **reliable and defensible**. New features and large Havoc rewrites wait behind foundations (external review + project consensus).
 
-**Release tag v0.3.0 when:** no known P0 client crash paths (connect, heavy sessions, overnight idle); documented demo script (teamserver + client + check-in); Windows lab reproducible; site/docs in sync; `MugenFramework/Modules` Python still works with a documented Go module path. Non-blockers may ship in v0.3.x.
+**Release tag v0.3.0 when:** no known P0 client crash paths; teamserver auth hardened; **published C2 crypto audit** (findings + plan, not necessarily full AEAD ship); E2E demo script with check-in; Windows lab reproducible; DB/profile migration story documented; Python modules (`MugenFramework/Modules`) still work. Non-blockers ship in v0.3.x.
 
-**Explicitly out of v0.3:** macOS agent; removing the Python API (deprecation only).
+**Explicitly out of v0.3:** macOS agent; **dropping Python**; **big-bang Havoc replacement** (incremental only).
 
-### Tier A - target v0.3.0
+### How we prioritize (maps to phases)
 
-**Client stability** (merged PR #62; keepalive interval PR `fix/client-websocket-keepalive-interval`)
+| Phase | Theme | Mugen focus in v0.3 |
+|-------|--------|---------------------|
+| 1 | Core stability | Client + operator WS, auth, persistence, E2E, migrations |
+| 1b | C2 crypto audit | Tengu/Demon framing: integrity, replay, key lifecycle (P0) |
+| 2 | Architecture | Multi-agent capabilities, task/event model, teamserver concurrency (start) |
+| 3 | Operator UX | Attribution, timeline, workspace direction (stretch in v0.3) |
+| 4 | Extensibility | Language-agnostic extension API; Go as reference SDK, not sole runtime |
+| 5 | Ecosystem | Client CI, dev lab stack, contributor docs (v0.3.x / v0.4) |
 
-- [x] **WebSocket keepalive** - Qt `ping` every 45s (proxy-safe; was 30 min in first pass)
-- [x] **Packager ready before dispatch** - `Packager` constructed before `Socket->open()`
-- [x] **DecodePackage lifecycle** - caller frees packages after `DispatchPackage`; invalid JSON does not leak
-- [x] **Exception boundaries** - `connected` and binary dispatch wrapped; invalid frames logged, not fatal
+---
 
-**Teamserver operator websocket** (branch `fix/teamserver-websocket-keepalive`)
+### Phase 1 - Core stability (v0.3.0)
 
-- [ ] **Ping / read deadline** - refresh idle deadline on client WebSocket ping (`ws_operator.go`)
-- [ ] **Invalid package handling** - drop bad JSON without tearing down the session loop
-- [ ] **Dispatch panic barrier** - `recover` around `DispatchEvent` so one handler bug does not kill the reader goroutine
+**Client operator websocket** (PR #62, #65)
 
-**Operator / teamserver security**
+- [x] **WebSocket keepalive** - Qt `ping` every 45s
+- [x] **Packager ready before dispatch**
+- [x] **DecodePackage lifecycle**
+- [x] **Exception boundaries** on receive path
 
-- [ ] **Per-IP auth backoff** - exponential delay on failed logins (memory-only, decay on idle)
-- [ ] **Operator password storage** - KDF + migration away from raw SHA3 in `.yaotl`
-- [ ] **HTTP listener audit** - agent-facing handlers (auth, sizing, errors)
+**Teamserver operator websocket** (PR #64)
 
-**Quality and onboarding**
+- [x] **Ping / read deadline** - `ws_operator.go`
+- [x] **Invalid package handling**
+- [x] **Dispatch panic barrier** + `ws_operator_test.go`
 
-- [x] **Teamserver CI** - GitHub Actions `make ts-test`
-- [ ] **E2E demo script** - start teamserver, connect client, build payload, expect check-in
-- [ ] **Docs pass** - mugenframework.github.io matches v0.3 scope
+**Teamserver operator auth and HTTP surface**
 
-### Tier B - v0.3.0 preferred, else v0.3.1
+- [x] **Per-IP auth backoff** - failed operator logins (memory-only, decay; `operator_auth_backoff.go`)
+- [x] **Operator password storage** - `PasswordKDF` (Argon2id over SHA3 login hash); legacy `Password` plaintext still works; `mugen operator hash-password`
+- [x] **HTTP listener audit** - [`docs/security/http-listener-audit.md`](docs/security/http-listener-audit.md) (camouflage, sizes, errors, rate limit 180/min/IP); [`reverse-proxy-agent.md`](docs/operations/reverse-proxy-agent.md) (XFF / `BehindRedir`)
+- [x] **Per-session operator KEX** - X25519 + HKDF au login (`OperatorKEX*Pub`), enveloppes WS ChaCha20-Poly1305 (`Enc`) après auth ; profil `RequireOperatorSessionKEX` ; client Qt + teamserver
 
-- [ ] **Operator attribution** - who sent each line in shared consoles
-- [ ] **Operator presence** - who is on which agent (awareness only)
-- [ ] **Agent timeline** - per-agent task history view for after-action review
-- [ ] **Sidebar navigation** - persistent left rail (Sessions, Ops, Resources, Scripts)
-- [ ] **Flat PIC Demon** - single blob without PE import directory at rest (`payloads/Demon/docs/PIC.md`)
-- [ ] **Per-session key exchange** - replace static Havoc KEX fingerprint (plan breaking change / profile version)
+**Teamserver reliability (multi-operator)** - no silent task loss
 
-### Tier C - v0.3.x
+- [x] **Task durability** - [`docs/operations/task-durability.md`](docs/operations/task-durability.md) + tests `TS_TaskHistory` / status machine; **JobQueue replay** via `JobWire` (schema v2, rejeu `queued` + rewind `sent`)
+- [x] **Concurrent session handling** - `jobQueueMtx` on `JobQueue`/`Tasks`; [`docs/operations/concurrent-operators.md`](docs/operations/concurrent-operators.md)
+- [x] **Reconnect semantics** - kick stale WS same username on login ([`operator-reconnect.md`](docs/operations/operator-reconnect.md)); event replay still full sync
+- [x] **Dead agent policy** - `Died` clears queue + `TaskFailOpenForAgent`; [`docs/operations/dead-agent-policy.md`](docs/operations/dead-agent-policy.md)
 
-- [ ] **Go module MVP** - plugin loader + thin SDK + one ported module; Python stays default until parity
-- [ ] **Cross-platform HTTP stager** - generalize Tengu stager pattern for Linux/macOS labs
-- [ ] **Multi-teamserver** - one client, multiple connections
-- [ ] **Docker compose lab stack** and **install script**
-- [ ] **Client CI** on PR
-- [ ] **External agent SDK (MVP)** - protocol doc + hello-agent Go skeleton
-- [ ] **gRPC transport** - spike or automation-only preview; Qt stays on WebSocket
-- [ ] **Demon protocol document** - stable framing spec for reimplementation
+**Persistence and migrations**
+
+- [x] **Versioned DB schema** - `TS_Meta.schema_version` + `SchemaVersionCurrent` (`pkg/db/schema.go`); legacy → v1 migrate
+- [x] **Backup before migrate** - auto `*.pre-migrate-*.bak` on upgrade + [`docs/operations/db-migrate.md`](docs/operations/db-migrate.md)
+- [x] **v0.2 gap closure** - [`docs/UPGRADE-v0.3.md`](docs/UPGRADE-v0.3.md) (notes/tags teamserver-side, Tengu ChaCha20Key + re-check-in)
+
+**Quality**
+
+- [x] **Teamserver CI** - [`teamserver-test.yml`](.github/workflows/teamserver-test.yml) : `scripts/e2e-smoke.sh` (ts-test, WS/tâches, golden Tengu AEAD C)
+- [x] **E2E demo script** - `make e2e-demo` / `scripts/e2e-demo.sh` = `e2e-smoke` (ts-test, WS, Demon/Tengu handlers INIT/GET_JOB, AEAD golden C) ; **labo binaire réel** documenté en fin de script (hors CI)
+- [x] **Client CI** - [`.github/workflows/client-build.yml`](.github/workflows/client-build.yml) (`make client-compile` MinGW+Qt5)
+- [x] **Integration tests** - operator login WS; task DB lifecycle; Demon HTTP GET_JOB (`demon_http_roundtrip_test.go`); Tengu INIT HTTP (`tengu_init_http_test.go`); client UI E2E still open
+
+---
+
+### Phase 1b - C2 protocol and cryptography audit (P0 critical)
+
+Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is not authenticated encryption**. Audit code paths (Tengu, Demon, listeners), then decide design.
+
+- [x] **Audit report** - [`docs/security/c2-crypto-audit.md`](docs/security/c2-crypto-audit.md) (integrity, auth, replay, keys, desync)
+- [x] **Build-time key risk** - covered in audit (Tengu runtime key + INIT cleartext; Demon registration prefix; profile secrets)
+- [x] **Target design** - ChaCha20-Poly1305 v2 frame + matrix in [`c2-crypto-audit.md`](docs/security/c2-crypto-audit.md)
+- [x] **Implement MVP hardening** - **Tengu/Demon AEAD v2** ; **INIT PSK** partagé Tengu+Demon + réponse INIT Tengu chiffrable ; legacy cleartext si PSK absent
+
+---
+
+### Phase 2 - Architecture (v0.3.x, not full Havoc rewrite)
+
+**Multi-agent contract** - UI and teamserver must not assume every agent has BOF, SOCKS, or file browser.
+
+- [ ] **Capability model** - formalize what each agent registers (commands, OS, optional features)
+- [ ] **Client gating** - menus/actions driven by capabilities, not agent name
+- [ ] **Protocol version field** - agent <-> teamserver compatibility checks
+- [ ] **External agent SDK (MVP)** - documented wire format + reference skeleton (Talon/Karasu as examples)
+- [ ] **Demon protocol document** - stable framing for maintainers; not a full reimplementation in v0.3
+
+**Task / execution / event model** (extends v0.2 task statuses)
+
+- [ ] **Task vs execution vs event** - separate operator request, agent run, and telemetry lines
+- [ ] **Idempotent task completion** - duplicate agent responses after reconnect must not double-apply results
+- [ ] **Operator attribution on tasks** - who created each task (ties to UX tier)
+- [ ] **Server timestamps** - authoritative task times; agent time where available
+- [ ] **Retention** - task history kept when agent row is removed (policy + storage)
+
+**Teamserver structure** (incremental refactors, tests required)
+
+- [ ] **Event log direction** - append-only operational events vs mutable session view (design note first)
+- [ ] **Havoc inheritance map** - what remains upstream-shaped; no wholesale rewrite until Phase 1 green
+
+---
+
+### Phase 3 - Operator experience (v0.3.1+ / v0.4)
+
+- [ ] **Operator presence and attribution** in shared consoles
+- [ ] **Global and per-agent timeline** - agents, tasks, errors, operator actions, filters
+- [ ] **Workspace / engagement** - scope notes, tags, resources, operators per engagement (design)
+- [ ] **Sidebar navigation** - Sessions, Ops, Resources, Scripts
+- [ ] **Smarter session graph** - distinguish confirmed vs observed topology (longer horizon)
+
+---
+
+### Phase 4 - Extensibility (v0.3.x / v0.4)
+
+**Extension system** (teamserver and client are separate trust domains)
+
+- [ ] **Mugen Core API contract** - events, sessions, tasks, storage, permissions (language-agnostic)
+- [ ] **Go reference SDK** - supported path for teamserver modules; not a Python replacement mandate
+- [ ] **Python retained** - `import mugen` / Modules repo stay first-class; bindings documented
+- [ ] **Extension manifests** - name, version, permissions, dependencies (design)
+- [ ] **Operator plugins vs agent extensions** - separate load lifecycles and permission models
+
+**Implants and delivery** (after crypto audit)
+
+- [ ] **Flat PIC Demon** - `payloads/Demon/docs/PIC.md`
+- [ ] **Cross-platform HTTP stager** - generalize Tengu stager pattern
+
+---
+
+### Phase 5 - Ecosystem (v0.4+)
+
+- [ ] **Docker compose lab** + one-line install script
+- [ ] **Reproducible release builds** - artifact verification checklist
+- [ ] **Architecture docs** + contribution guide + security disclosure policy
+- [ ] **Dev environment** - contributor can run teamserver + client + test agent without manual guesswork
+- [ ] **Multi-teamserver client** - one UI, many connections
+- [ ] **gRPC automation transport** (optional) - WebSocket remains default for Qt UI
 
 ---
 
 ## Ongoing / Maintenance
 
-- [ ] Security audit of teamserver HTTP handler and authentication flow
-- [ ] Performance: reduce client memory usage at high session count (> 500)
-- [ ] Backward compatibility of `.yaotl` profiles across versions
+- [ ] **C2 crypto** - track Phase 1b findings until closed
+- [ ] **Teamserver HTTP/auth** - rolling review as handlers change
+- [ ] **Client memory** at high session count (> 500)
+- [ ] **`.yaotl` compatibility** - version field, migration notes each release
+- [ ] **Concurrency tests** - teamserver under multi-operator load (stretch)
 
 ---
 
