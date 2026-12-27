@@ -72,6 +72,8 @@ type TeamServer interface {
 	SendLogs() bool
 
 	TenguEncryptInitResponse() bool
+
+	TenguInitPSK() []byte
 }
 
 type Job struct {

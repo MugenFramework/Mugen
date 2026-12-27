@@ -10,6 +10,7 @@ import (
 	"Mugen/pkg/webhook"
 	"bytes"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -809,6 +810,13 @@ func (t *Teamserver) SetProfile(path string) {
 	if t.Profile.Config.Server != nil {
 		t.EncryptTenguInitResponse = t.Profile.Config.Server.EncryptTenguInitResponse
 		t.RequireOperatorSessionKEX = t.Profile.Config.Server.RequireOperatorSessionKEX
+		if hexPSK := t.Profile.Config.Server.TenguInitPSK; hexPSK != "" {
+			if b, err := hex.DecodeString(hexPSK); err == nil && len(b) == 32 {
+				t.TenguInitPSKBytes = b
+			} else {
+				logger.Warn("Ignoring invalid Teamserver.TenguInitPSK (want 64 hex chars)")
+			}
+		}
 	}
 }
 

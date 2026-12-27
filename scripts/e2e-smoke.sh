@@ -15,7 +15,7 @@ echo "[*] agent HTTP task dequeue (Demon GET_JOB)"
 go test ./pkg/handlers/ -run 'TestDemonHTTPGetJob|TestDemonHTTP_AEADv2GetJob' -count=1 -v
 
 echo "[*] Tengu INIT check-in over HTTP listener (in-process)"
-go test ./pkg/handlers/ -run 'TestHTTPTenguInit_checkIn|TestTenguHTTP_InitRegistersAgent' -count=1 -v
+go test ./pkg/handlers/ -run 'TestHTTPTenguInit_checkIn|TestTenguHTTP_InitRegistersAgent|TestTenguHTTP_InitPSKBody|TestTenguHTTP_InitEncryptedResponse' -count=1 -v
 
 echo "[*] operator auth package"
 go test ./pkg/auth/ -count=1

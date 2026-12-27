@@ -3,6 +3,7 @@ package builder
 import (
 	"bytes"
 	crand "crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -402,8 +403,27 @@ func tenguExtraCflags(cfg map[string]interface{}) string {
 			flags = append(flags, "-DTENGU_ENCRYPT_INIT_RSP=1")
 		}
 	}
+	if psk := tenguInitPSKCflags(cfg); psk != "" {
+		flags = append(flags, psk)
+	}
 	if len(flags) == 0 {
 		return ""
 	}
 	return " " + strings.Join(flags, " ")
+}
+
+func tenguInitPSKCflags(cfg map[string]interface{}) string {
+	val, ok := cfg["TenguInitPSK"].(string)
+	if !ok || strings.TrimSpace(val) == "" {
+		return ""
+	}
+	b, err := hex.DecodeString(strings.TrimSpace(val))
+	if err != nil || len(b) != 32 {
+		return ""
+	}
+	parts := make([]string, 32)
+	for i, x := range b {
+		parts[i] = fmt.Sprintf("0x%02x", x)
+	}
+	return "-DTENGU_INIT_PSK=1 -DTENGU_INIT_PSK_BYTES={" + strings.Join(parts, ",") + "}"
 }

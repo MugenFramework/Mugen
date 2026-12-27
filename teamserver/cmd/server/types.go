@@ -109,4 +109,5 @@ type Teamserver struct {
 
 	EncryptTenguInitResponse bool
 	RequireOperatorSessionKEX bool
+	TenguInitPSKBytes       []byte
 }

@@ -52,6 +52,7 @@ func (r *recordingTeamserver) ServiceAgentExist(int) bool                       
 func (r *recordingTeamserver) GetDotNetPipeTemplate() string                     { return "" }
 func (r *recordingTeamserver) SendLogs() bool                                    { return false }
 func (r *recordingTeamserver) TenguEncryptInitResponse() bool                    { return false }
+func (r *recordingTeamserver) TenguInitPSK() []byte                              { return nil }
 
 var _ agent.TeamServer = (*recordingTeamserver)(nil)
 

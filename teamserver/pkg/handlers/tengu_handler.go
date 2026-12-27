@@ -89,6 +89,13 @@ func handleTenguAgent(Teamserver agent.TeamServer, Header agent.Header, External
 		}
 
 	} else {
+		if opened, ok := agent.TenguOpenInitBody(Teamserver.TenguInitPSK(), Header.Data); !ok {
+			logger.Debug("Tengu: failed to decrypt INIT body")
+			return Response, false
+		} else {
+			Header.Data = opened
+		}
+
 		// Not registered yet - expect DEMON_INIT (99).
 		if !Header.Data.CanIRead([]parser.ReadType{parser.ReadInt32}) {
 			logger.Debug("Tengu: not enough data for command read")

@@ -18,6 +18,7 @@ import (
 type tenguRegisterTeamserver struct {
 	registered *agent.Agent
 	agentID    int
+	initPSK    []byte
 }
 
 func (t *tenguRegisterTeamserver) AgentExist(id int) bool {
@@ -62,6 +63,7 @@ func (t *tenguRegisterTeamserver) ServiceAgentExist(int) bool                   
 func (t *tenguRegisterTeamserver) GetDotNetPipeTemplate() string                     { return "" }
 func (t *tenguRegisterTeamserver) SendLogs() bool                                    { return false }
 func (t *tenguRegisterTeamserver) TenguEncryptInitResponse() bool                    { return false }
+func (t *tenguRegisterTeamserver) TenguInitPSK() []byte                              { return t.initPSK }
 
 var _ agent.TeamServer = (*tenguRegisterTeamserver)(nil)
 
@@ -106,6 +108,31 @@ func buildTenguInitHTTPBody(agentID uint32, key []byte) []byte {
 
 	size := uint32(4 + 4 + 4 + len(inner))
 	return append(append(append(beU32(size), beU32(agent.TENGU_MAGIC_VALUE)...), beU32(agentID)...), inner...)
+}
+
+func TestTenguHTTP_InitPSKBody(t *testing.T) {
+	const id = uint32(0x10203040)
+	key := bytes.Repeat([]byte{0x5a}, 32)
+	psk := bytes.Repeat([]byte{0x99}, 32)
+	plainInner := append([]byte{}, buildTenguInitHTTPBody(id, key)[12:]...)
+	sealed, err := agent.TenguSealInitBody(psk, plainInner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	size := uint32(4 + 4 + 4 + len(sealed))
+	body := append(append(append(beU32(size), beU32(agent.TENGU_MAGIC_VALUE)...), beU32(id)...), sealed...)
+
+	ts := &tenguRegisterTeamserver{initPSK: psk}
+	resp, ok := parseAgentRequest(ts, body, "203.0.113.12", "lab [HTTP]")
+	if !ok || ts.registered == nil {
+		t.Fatal("register failed")
+	}
+	if !bytes.Equal(ts.registered.Encryption.ChaCha20Key, key) {
+		t.Fatal("session key mismatch")
+	}
+	if resp.Len() != 4 {
+		t.Fatalf("response len %d", resp.Len())
+	}
 }
 
 func TestTenguHTTP_InitEncryptedResponse(t *testing.T) {

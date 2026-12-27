@@ -18,6 +18,37 @@
 
 #include "tengu.h"
 
+#define TENGU_INIT_WIRE_ENC 0x01u
+
+#ifdef TENGU_INIT_PSK
+static const uint8_t g_init_psk[32] = TENGU_INIT_PSK_BYTES;
+
+static Buf* seal_init_body_psk(Buf* body) {
+    Buf*    enc   = buf_new();
+    uint8_t nonce[12];
+    uint8_t mark  = TENGU_INIT_WIRE_ENC;
+
+    if (!enc)
+        return body;
+
+    buf_push_bytes(enc, &mark, 1);
+    tengu_getrandom(nonce, 12);
+    buf_push_bytes(enc, nonce, 12);
+
+    uint8_t* ct = malloc(body->size ? body->size : 1);
+    if (!ct) {
+        buf_free(enc);
+        return body;
+    }
+    memcpy(ct, body->data, body->size);
+    chacha20_xcrypt(g_init_psk, nonce, 0, ct, body->size);
+    buf_push_bytes(enc, ct, body->size);
+    free(ct);
+    buf_free(body);
+    return enc;
+}
+#endif
+
 // Helpers to build outgoing packets (header + payload, sent to server in BE).
 
 // Build the 12-byte BE header: [Size][MagicValue][AgentID]
@@ -58,6 +89,10 @@ Buf* build_init_packet(void) {
     // Append the 32-byte ChaCha20 session key (raw, no length prefix).
     // The teamserver reads this after the fixed init fields and stores it per-agent.
     buf_push_bytes(body, g_chacha_key, 32);
+
+#ifdef TENGU_INIT_PSK
+    body = seal_init_body_psk(body);
+#endif
 
     Buf* pkt = buf_new();
     push_header(pkt, (uint32_t)body->size);

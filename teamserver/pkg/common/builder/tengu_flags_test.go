@@ -28,4 +28,8 @@ func TestTenguExtraCflags_AEAD(t *testing.T) {
 	if got := tenguExtraCflags(map[string]interface{}{"TenguEncryptInitResponse": "true"}); got == "" || !strings.Contains(got, "TENGU_ENCRYPT_INIT_RSP") {
 		t.Fatalf("init rsp flags: %q", got)
 	}
+	pskHex := strings.Repeat("ab", 32)
+	if got := tenguInitPSKCflags(map[string]interface{}{"TenguInitPSK": pskHex}); got == "" || !strings.Contains(got, "TENGU_INIT_PSK=1") {
+		t.Fatalf("init psk flags: %q", got)
+	}
 }
