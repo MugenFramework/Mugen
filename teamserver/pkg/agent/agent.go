@@ -27,6 +27,15 @@ import (
 )
 
 func BuildPayloadMessage(Jobs []Job, AesKey []byte, AesIv []byte) []byte {
+	return buildPayloadMessage(Jobs, AesKey, AesIv, true)
+}
+
+// BuildPayloadMessagePlain builds Demon job bytes without per-field stream crypto (for AEAD v2 outer seal).
+func BuildPayloadMessagePlain(Jobs []Job) []byte {
+	return buildPayloadMessage(Jobs, nil, nil, false)
+}
+
+func buildPayloadMessage(Jobs []Job, AesKey []byte, AesIv []byte, encryptJobData bool) []byte {
 	var (
 		DataPayload        []byte
 		PayloadPackage     []byte
@@ -167,7 +176,9 @@ func BuildPayloadMessage(Jobs []Job, AesKey []byte, AesIv []byte) []byte {
 		PayloadPackage = append(PayloadPackage, PayloadPackageSize...)
 
 		if len(DataPayload) > 0 {
-			DataPayload = crypt.DemonSessionXCrypt(DataPayload, AesKey, AesIv)
+			if encryptJobData {
+				DataPayload = crypt.DemonSessionXCrypt(DataPayload, AesKey, AesIv)
+			}
 			PayloadPackage = append(PayloadPackage, DataPayload...)
 			DataPayload = nil
 		}

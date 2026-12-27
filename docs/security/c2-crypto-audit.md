@@ -129,7 +129,7 @@ No sequence numbers, timestamps, or nonce stores on teamserver for Tengu/Demon a
 
 ## Target design
 
-Status: **Tengu AEAD v2** on teamserver + implant (`TenguAeadV2=true`, `scripts/verify-tengu-aead.sh`). **INIT** registration remains cleartext. Demon AEAD not implemented.
+Status: **Tengu AEAD v2** on teamserver + implant. **Demon AEAD v2** on teamserver only ([`demon-aead-v2-wire.md`](demon-aead-v2-wire.md)). **INIT** registration remains cleartext for both agents.
 
 ### v0.3.1 MVP (smallest useful step)
 
@@ -147,7 +147,7 @@ Status: **Tengu AEAD v2** on teamserver + implant (`TenguAeadV2=true`, `scripts/
 | Tengu v2 | `app_crypto=chacha20_aead_v2` | AEAD + seq | **teamserver** `TenguDecryptInbound` / `TenguEncryptOutbound` |
 | Demon legacy | AES-CTR | current | supported |
 | Demon CH2 stream | `DEMON_USE_CHACHA20` | current | supported |
-| Demon AEAD | TBD compile flag | AEAD + seq | TBD |
+| Demon AEAD | TBD compile flag | AEAD + seq | **teamserver** `DemonDecryptInbound` / `DemonWriteJobResponse` |
 
 ### Tests to add
 

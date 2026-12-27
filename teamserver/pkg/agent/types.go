@@ -179,6 +179,10 @@ type Agent struct {
 	TenguUsesAEAD bool
 	TenguRecvSeq  uint64
 	TenguSendSeq  uint64
+
+	DemonUsesAEAD bool
+	DemonRecvSeq  uint64
+	DemonSendSeq  uint64
 	TaskedOnce    bool
 
 	TenguSocks5   *TenguSocks5
