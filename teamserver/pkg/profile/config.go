@@ -44,8 +44,9 @@ type OperatorsBlock struct {
 }
 
 type UsersBlock struct {
-	Name     string `yaotl:"Name,label"`
-	Password string `yaotl:"Password"`
+	Name        string `yaotl:"Name,label"`
+	Password    string `yaotl:"Password,optional"`
+	PasswordKDF string `yaotl:"PasswordKDF,optional"`
 }
 
 type Listeners struct {

@@ -3,13 +3,13 @@ package server
 import "C"
 import (
 	"Mugen/pkg/agent"
+	"Mugen/pkg/auth"
 	"Mugen/pkg/common/certs"
 	"Mugen/pkg/db"
 	"Mugen/pkg/service"
 	"Mugen/pkg/webhook"
 	"bytes"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,7 +23,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
-	"golang.org/x/crypto/sha3"
 
 	"Mugen/pkg/colors"
 	"Mugen/pkg/common"
@@ -803,36 +802,28 @@ func (t *Teamserver) ClientAuthenticate(pk packager.Package) bool {
 		if pk.Body.SubEvent == packager.Type.InitConnection.OAuthRequest {
 			if t.Profile != nil {
 				if t.Profile.Config.Operators != nil {
-					var (
-						UserPassword string
-						UserName     string
-						PassHash     = sha3.New256()
-						UserFound    = false
-					)
+					clientHash, _ := pk.Body.Info["Password"].(string)
+					var userFound bool
 
-					// search for operator
-					for _, User := range t.Profile.Config.Operators.Users {
-						if User.Name == pk.Head.User {
-							UserName = User.Name
-							UserFound = true
-
-							PassHash.Write([]byte(User.Password))
-							UserPassword = hex.EncodeToString(PassHash.Sum(nil))
-
-							logger.Debug("Found User: " + User.Name)
+					for _, user := range t.Profile.Config.Operators.Users {
+						if user.Name != pk.Head.User {
+							continue
 						}
-					}
-
-					// check if the operator was even found
-					if UserFound {
-						if pk.Body.Info["Password"].(string) == UserPassword {
-							logger.Debug("User " + colors.Red(UserName) + " is authenticated")
+						userFound = true
+						if user.Password == "" && user.PasswordKDF == "" {
+							logger.Debug("Operator " + user.Name + " has no Password or PasswordKDF")
+							break
+						}
+						if auth.VerifyOperatorLogin(user.Password, user.PasswordKDF, clientHash) {
+							logger.Debug("User " + colors.Red(user.Name) + " is authenticated")
 							return true
 						}
-					} else {
-						logger.Debug("User not found")
+						break
 					}
 
+					if !userFound {
+						logger.Debug("User not found")
+					}
 					logger.Debug("User not authenticated")
 				}
 
