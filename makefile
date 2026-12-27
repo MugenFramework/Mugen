@@ -40,6 +40,9 @@ ts-test:
 e2e-smoke:
 	@ ./scripts/e2e-smoke.sh
 
+e2e-demo:
+	@ ./scripts/e2e-demo.sh
+
 # legacy alias kept for compatibility
 dev-ts-compile: ts-compile
 

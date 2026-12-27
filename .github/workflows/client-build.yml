@@ -1,0 +1,31 @@
+name: Client build
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+      - "develop/**"
+
+jobs:
+  mingw-qt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies (Ubuntu 22.04)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake \
+            mingw-w64 \
+            qtbase5-dev qt5-qmake libqt5websockets5-dev qtdeclarative5-dev \
+            python3-dev
+
+      - name: Cross-compile Qt client (MinGW)
+        run: make client-compile JOBS=2
+
+      - name: Verify artifact
+        run: test -f client/Mugen || test -f client/Bin/Mugen
