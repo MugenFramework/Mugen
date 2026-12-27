@@ -233,7 +233,7 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 - [x] **Audit report** - [`docs/security/c2-crypto-audit.md`](docs/security/c2-crypto-audit.md) (integrity, auth, replay, keys, desync)
 - [x] **Build-time key risk** - covered in audit (Tengu runtime key + INIT cleartext; Demon registration prefix; profile secrets)
 - [x] **Target design** - ChaCha20-Poly1305 v2 frame + matrix in [`c2-crypto-audit.md`](docs/security/c2-crypto-audit.md)
-- [ ] **Implement MVP hardening** - teamserver `tengu_aead_v2.go` + handlers; **Tengu payload INIT/AEAD** + Demon AEAD still open
+- [ ] **Implement MVP hardening** - teamserver + vecteur golden + [`payloads/Tengu/docs/AEAD-v2-wire.md`](payloads/Tengu/docs/AEAD-v2-wire.md); **impl C Tengu** + INIT chiffré + Demon AEAD open
 
 ---
 
