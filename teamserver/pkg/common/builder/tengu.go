@@ -314,13 +314,7 @@ func (b *TenguBuilder) Build() bool {
 		return false
 	}
 
-	extraCflags := ""
-	if val, ok := b.config.Config["TenguAeadV2"].(string); ok {
-		switch strings.ToLower(strings.TrimSpace(val)) {
-		case "1", "true", "yes", "on":
-			extraCflags = " -DTENGU_AEAD_V2=1"
-		}
-	}
+	extraCflags := tenguExtraCflags(b.config.Config)
 
 	compileCmd := fmt.Sprintf(
 		"gcc -Os -s -fPIE -pie %s -I%s/include -include %s '-DCONFIG_BYTES=%s' %s -o %s -lcurl -lpthread -ldl",
@@ -391,4 +385,15 @@ func (b *TenguBuilder) GetPayloadBytes() []byte {
 func (b *TenguBuilder) DeletePayload() {
 	os.Remove(b.outputPath)
 	os.RemoveAll(b.CompileDir)
+}
+
+// tenguExtraCflags returns gcc -D flags from builder config (exported logic for tests).
+func tenguExtraCflags(cfg map[string]interface{}) string {
+	if val, ok := cfg["TenguAeadV2"].(string); ok {
+		switch strings.ToLower(strings.TrimSpace(val)) {
+		case "1", "true", "yes", "on":
+			return " -DTENGU_AEAD_V2=1"
+		}
+	}
+	return ""
 }
