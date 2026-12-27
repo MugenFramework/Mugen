@@ -230,9 +230,9 @@ Branch: `develop/v0.3/the-girl-downstairs`
 
 Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is not authenticated encryption**. Audit code paths (Tengu, Demon, listeners), then decide design.
 
-- [ ] **Audit report** - integrity, mutual authentication, replay, key rotation, per-agent vs per-session keys, desync behavior
-- [ ] **Build-time key risk** - document impact if implant key material is recovered; registration/check-in key lifecycle
-- [ ] **Target design** - prefer AEAD (e.g. ChaCha20-Poly1305) or explicit MAC; compatibility matrix for existing agents
+- [x] **Audit report** - [`docs/security/c2-crypto-audit.md`](docs/security/c2-crypto-audit.md) (integrity, auth, replay, keys, desync)
+- [x] **Build-time key risk** - covered in audit (Tengu runtime key + INIT cleartext; Demon registration prefix; profile secrets)
+- [ ] **Target design** - prefer AEAD (e.g. ChaCha20-Poly1305) or explicit MAC; compatibility matrix in audit doc, implementation open
 - [ ] **Implement MVP hardening** - smallest change that closes clear gaps (may be v0.3.1 if audit is large)
 
 ---
