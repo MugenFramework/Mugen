@@ -1,7 +1,6 @@
 package handlers
 
 import (
-    "io"
     "net/http"
     "strings"
 
@@ -37,9 +36,11 @@ func (e *External) Start() {
 func (e *External) Request(ctx *gin.Context) {
     logger.Debug("ExternalC2 [" + e.Config.Name + "] client connected")
 
-    Body, err := io.ReadAll(ctx.Request.Body)
+    Body, err := readAgentHTTPBody(ctx.Request.Body)
     if err != nil {
-        logger.Debug("Error while reading request: " + err.Error())
+        logger.Warn("external C2 body: " + err.Error())
+        ctx.Status(http.StatusNotFound)
+        return
     }
 
     logger.Debug(" - Exc2 Host : " + ctx.Request.Host)

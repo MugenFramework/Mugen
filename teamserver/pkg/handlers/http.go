@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 	//"encoding/hex"
-	"io"
 	"log"
 	"net/http"
 	"os"
@@ -94,9 +93,11 @@ func (h *HTTP) request(ctx *gin.Context) {
 	var ExternalIP string
 	var MissingHdr string
 
-	Body, err := io.ReadAll(ctx.Request.Body)
+	Body, err := readAgentHTTPBody(ctx.Request.Body)
 	if err != nil {
-		logger.Debug("Error while reading request: " + err.Error())
+		logger.Warn("agent HTTP body: " + err.Error())
+		h.fake404(ctx)
+		return
 	}
 
 	if h.Config.BehindRedir {

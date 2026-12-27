@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"io"
 	"net/http"
 	"strings"
 
@@ -109,8 +108,13 @@ func (d *DoH) handleDoH(ctx *gin.Context) {
 		return
 	}
 
-	body, err := io.ReadAll(ctx.Request.Body)
-	if err != nil || len(body) == 0 {
+	body, err := readDoHBody(ctx.Request.Body)
+	if err != nil {
+		logger.Warn("DoH body: " + err.Error())
+		ctx.Status(http.StatusRequestEntityTooLarge)
+		return
+	}
+	if len(body) == 0 {
 		ctx.Status(http.StatusBadRequest)
 		return
 	}
