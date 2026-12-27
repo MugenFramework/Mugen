@@ -42,7 +42,8 @@ func NewTeamserver(DatabasePath string) *Teamserver {
 		return nil
 	} else {
 		return &Teamserver{
-			DB: d,
+			DB:                  d,
+			OperatorAuthBackoff: newOperatorAuthBackoff(),
 		}
 	}
 }
@@ -693,7 +694,25 @@ func (t *Teamserver) handleRequest(id string) {
 	if isExist {
 		return
 	}
-	if !t.ClientAuthenticate(pk) {
+	operatorIP := operatorIPFromAddr(client.GlobalIP)
+	if t.OperatorAuthBackoff != nil {
+		if waited := t.OperatorAuthBackoff.waitBeforeAttempt(operatorIP); waited > 0 {
+			logger.Warn("Operator auth backoff for " + colors.Yellow(operatorIP) + ": delayed " + waited.String())
+		}
+	}
+
+	authOK := t.ClientAuthenticate(pk)
+	if t.OperatorAuthBackoff != nil {
+		if authOK {
+			t.OperatorAuthBackoff.onSuccess(operatorIP)
+		} else {
+			if delay := t.OperatorAuthBackoff.onFailure(operatorIP); delay > 0 {
+				logger.Warn("Operator auth failure from " + colors.Red(operatorIP) + ": next attempt delayed up to " + delay.String())
+			}
+		}
+	}
+
+	if !authOK {
 		logger.Error("Client [User: " + pk.Body.Info["User"].(string) + "] failed to Authenticate! (" + colors.Red(client.GlobalIP) + ")")
 		err := t.SendEvent(id, events.Authenticated(false))
 		if err != nil {
