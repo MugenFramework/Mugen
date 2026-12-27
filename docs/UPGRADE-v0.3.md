@@ -17,6 +17,7 @@ Branch line: `develop/v0.3/the-girl-downstairs`.
 ## Operator client
 
 - Mugen Qt client **0.3.0** sends `ClientVersion` on WebSocket login. Profiles may set `Teamserver { MinClientVersion = "0.3.0" }` to reject older or custom clients.
+- Optional **TLS pinning**: `Teamserver { PinTeamserverTLS = "AA:BB:..." }` (SHA-256 of operator WebSocket cert, same format as startup log). Client sends `ObservedTeamserverTLS` from the negotiated cert; login succeeds only on match. Success event includes `TeamserverTLS` for display.
 - Login hash remains SHA3-256 hex. Profiles may use `PasswordKDF` (Argon2id); legacy plaintext `Password` still works.
 - **Reconnect**: logging in again kicks the previous WebSocket session for the same username (no duplicate “already connected” reject).
 

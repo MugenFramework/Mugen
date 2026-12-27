@@ -156,6 +156,7 @@ func (t *Teamserver) Start() {
 	if fp, fpErr := certs.SHA256Fingerprint(Cert); fpErr != nil {
 		logger.Error("Couldn't compute TLS fingerprint: " + fpErr.Error())
 	} else {
+		t.TeamserverTLSFingerprint = fp
 		logger.Info("TLS SHA-256: " + colors.Blue(fp))
 	}
 
@@ -699,7 +700,7 @@ func (t *Teamserver) handleRequest(id string) {
 
 	if !authOK {
 		logger.Error("Client [User: " + pk.Body.Info["User"].(string) + "] failed to Authenticate! (" + colors.Red(client.GlobalIP) + ")")
-		err := t.SendEvent(id, events.Authenticated(false))
+		err := t.SendEvent(id, events.Authenticated(false, ""))
 		if err != nil {
 			logger.Error("client (" + colors.Red(id) + ") error while sending authenticate message: " + colors.Red(err))
 		}
@@ -720,7 +721,7 @@ func (t *Teamserver) handleRequest(id string) {
 			client.ClientVersion = v
 		}
 
-		err := t.SendEvent(id, events.Authenticated(true))
+		err := t.SendEvent(id, events.Authenticated(true, t.TeamserverTLSFingerprint))
 		if err != nil {
 			logger.Error("client (" + colors.Red(id) + ") error while sending authenticate message:" + colors.Red(err))
 		}
@@ -801,6 +802,16 @@ func (t *Teamserver) ClientAuthenticate(pk packager.Package) bool {
 					if !utils.VersionAtLeast(clientVer, minVer) {
 						logger.Debug("Operator client version rejected (client=" + clientVer + " min=" + minVer + ")")
 						return false
+					}
+
+					if t.Profile.Config.Server != nil {
+						if pin := t.Profile.Config.Server.PinTeamserverTLS; pin != "" {
+							observed, _ := pk.Body.Info["ObservedTeamserverTLS"].(string)
+							if !certs.FingerprintMatch(observed, pin) {
+								logger.Debug("Operator TLS pin rejected (observed=" + observed + ")")
+								return false
+							}
+						}
 					}
 
 					clientHash, _ := pk.Body.Info["Password"].(string)

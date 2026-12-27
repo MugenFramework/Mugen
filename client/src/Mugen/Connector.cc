@@ -158,6 +158,8 @@ void Connector::SendLogin()
     Body.Info[ "User" ]          = this->Teamserver->User.toStdString();
     Body.Info[ "Password" ]      = QCryptographicHash::hash( this->Teamserver->Password.toLocal8Bit(), QCryptographicHash::Sha3_256 ).toHex().toStdString();
     Body.Info[ "ClientVersion" ] = MUGEN_CLIENT_VERSION;
+    if ( !MugenX::Teamserver.TLSFingerprint.isEmpty() )
+        Body.Info[ "ObservedTeamserverTLS" ] = MugenX::Teamserver.TLSFingerprint.toStdString();
 
     Package.Head = Head;
     Package.Body = Body;

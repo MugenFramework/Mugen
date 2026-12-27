@@ -98,4 +98,7 @@ type Teamserver struct {
 	}
 
 	OperatorAuthBackoff *operatorAuthBackoff
+
+	// TeamserverTLSFingerprint is the SHA-256 pin of the operator WebSocket TLS cert (colon-separated).
+	TeamserverTLSFingerprint string
 }

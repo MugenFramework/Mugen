@@ -36,6 +36,8 @@ type ServerProfile struct {
 	Build *BuildConfig `yaotl:"Build,block"`
 	// MinClientVersion rejects operator logins below this (major.minor.patch), e.g. "0.3.0".
 	MinClientVersion string `yaotl:"MinClientVersion,optional"`
+	// PinTeamserverTLS requires login Info["ObservedTeamserverTLS"] to match this SHA-256 fingerprint.
+	PinTeamserverTLS string `yaotl:"PinTeamserverTLS,optional"`
 	// TODO: add WebSocket server config
 	// Path for Mugen connection
 	// TLS or not
