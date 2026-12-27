@@ -176,7 +176,10 @@ type Agent struct {
 		AESIv       []byte
 		ChaCha20Key []byte // Tengu application-layer encryption key (32B)
 	}
-	TaskedOnce bool
+	TenguUsesAEAD bool
+	TenguRecvSeq  uint64
+	TenguSendSeq  uint64
+	TaskedOnce    bool
 
 	TenguSocks5   *TenguSocks5
 	TenguRportfwd *TenguRportfwd

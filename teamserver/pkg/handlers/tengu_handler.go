@@ -29,7 +29,7 @@ func handleTenguAgent(Teamserver agent.TeamServer, Header agent.Header, External
 		// used to skip decrypt, fail the parse, and still refresh health - so the
 		// session looked alive while jobs never reached COMMAND_GET_JOB.
 		if len(Agent.Encryption.ChaCha20Key) == 32 {
-			decrypted, ok := agent.TenguDecrypt(Agent.Encryption.ChaCha20Key, Header.Data)
+			decrypted, ok := agent.TenguDecryptInbound(Agent, Header.Data)
 			if !ok {
 				logger.Error(fmt.Sprintf("Tengu %s: failed to decrypt check-in", Agent.DisplayID))
 				return Response, false
@@ -63,7 +63,7 @@ func handleTenguAgent(Teamserver agent.TeamServer, Header agent.Header, External
 
 			// Encrypt response if the agent session is encrypted.
 			if len(Agent.Encryption.ChaCha20Key) == 32 {
-				enc, encErr := agent.TenguEncrypt(Agent.Encryption.ChaCha20Key, payload)
+				enc, encErr := agent.TenguEncryptOutbound(Agent, payload)
 				if encErr != nil {
 					logger.Error("Tengu: failed to encrypt response: " + encErr.Error())
 					return Response, false

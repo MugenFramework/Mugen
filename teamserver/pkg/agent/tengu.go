@@ -1323,7 +1323,7 @@ func TenguHandlePivotFrame(teamserver TeamServer, Header Header) []byte {
 
 	/* Decrypt the incoming frame if the session has a ChaCha20 key. */
 	if len(Agent.Encryption.ChaCha20Key) == 32 {
-		decrypted, ok := TenguDecrypt(Agent.Encryption.ChaCha20Key, Header.Data)
+		decrypted, ok := TenguDecryptInbound(Agent, Header.Data)
 		if !ok {
 			logger.Error(fmt.Sprintf("TenguHandlePivotFrame: failed to decrypt frame from %x", Header.AgentID))
 			return nil
@@ -1362,7 +1362,7 @@ func TenguHandlePivotFrame(teamserver TeamServer, Header Header) []byte {
 
 	/* Encrypt the response if the session has a ChaCha20 key. */
 	if len(Agent.Encryption.ChaCha20Key) == 32 {
-		enc, err := TenguEncrypt(Agent.Encryption.ChaCha20Key, payload)
+		enc, err := TenguEncryptOutbound(Agent, payload)
 		if err != nil {
 			logger.Error(fmt.Sprintf("TenguHandlePivotFrame: failed to encrypt response for %x", Header.AgentID))
 			return nil
