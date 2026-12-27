@@ -96,4 +96,6 @@ type Teamserver struct {
 		Compiler32 string
 		Nasm       string
 	}
+
+	OperatorAuthBackoff *operatorAuthBackoff
 }
