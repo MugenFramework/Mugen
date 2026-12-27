@@ -270,6 +270,7 @@ func (b *Builder) Build() bool {
 
 	b.compilerOptions.Defines = append(b.compilerOptions.Defines, fmt.Sprintf("DEMON_MAGIC_VALUE=0x%x", uint32(agent.DEMON_MAGIC_VALUE)))
 	b.compilerOptions.Defines = append(b.compilerOptions.Defines, "DEMON_USE_CHACHA20=1")
+	b.compilerOptions.Defines = append(b.compilerOptions.Defines, demonExtraDefines(b.config.Config)...)
 
 	if CrystalPalaceEnabled(b.config.Config) {
 		b.compilerOptions.Defines = append(b.compilerOptions.Defines, "DEMON_CRYSTAL_PALACE_COMPAT")

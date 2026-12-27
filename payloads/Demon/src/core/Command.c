@@ -14,6 +14,10 @@
 #include <core/CoffeeLdr.h>
 #include <inject/Inject.h>
 
+#if defined( DEMON_AEAD_V2 ) && ( DEMON_AEAD_V2 == 1 )
+#include <crypt/DemonAeadV2.h>
+#endif
+
 SEC_DATA DEMON_COMMAND DemonCommands[] = {
         { .ID = DEMON_COMMAND_SLEEP,                    .Function = CommandSleep                    },
         { .ID = DEMON_COMMAND_CHECKIN,                  .Function = CommandCheckin                  },
@@ -96,6 +100,25 @@ VOID CommandDispatcher( VOID )
 #endif
 
         if ( DataBuffer && DataBufferSize > 0 ) {
+#if defined( DEMON_AEAD_V2 ) && ( DEMON_AEAD_V2 == 1 )
+            if ( DataBufferSize > 0 && ( ( PBYTE ) DataBuffer )[ 0 ] == DEMON_FRAME_AEAD_V2 )
+            {
+                PVOID  plain    = NULL;
+                SIZE_T plainLen = 0;
+
+                if ( ! DemonAeadV2Open( DataBuffer, DataBufferSize, &plain, &plainLen ) )
+                {
+                    PUTS( "DemonAeadV2Open failed" )
+                    Instance->Win32.LocalFree( DataBuffer );
+                    DataBuffer = NULL;
+                    break;
+                }
+
+                Instance->Win32.LocalFree( DataBuffer );
+                DataBuffer     = plain;
+                DataBufferSize = plainLen;
+            }
+#endif
             ParserNew( &Parser, DataBuffer, DataBufferSize );
             do {
                 CommandID  = ParserGetInt32( &Parser );
@@ -108,7 +131,13 @@ VOID CommandDispatcher( VOID )
                     PRINTF( "Task => RequestID:[%d : %x] CommandID:[%d : %x] TaskBuffer:[%x : %d]\n", RequestID, RequestID, CommandID, CommandID, TaskBuffer, TaskBufferSize )
                     if ( TaskBufferSize != 0 ) {
                         ParserNew( &TaskParser, TaskBuffer, TaskBufferSize );
+#if !defined( DEMON_AEAD_V2 ) || ( DEMON_AEAD_V2 != 1 )
                         ParserDecrypt( &TaskParser, Instance->Config.AES.Key, Instance->Config.AES.IV );
+#else
+                        if ( ! DemonUseAead ) {
+                            ParserDecrypt( &TaskParser, Instance->Config.AES.Key, Instance->Config.AES.IV );
+                        }
+#endif
                     }
 
                     for ( UINT32 FunctionCounter = 0 ;; FunctionCounter++ ) {
