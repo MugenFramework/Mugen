@@ -13,7 +13,9 @@ On `DatabaseNew` when the file already exists:
 1. Read `schema_version` (0 if missing).
 2. If version &lt; current: copy the DB file to  
    `<name>.pre-migrate-<UTC-timestamp>.bak` in the same directory (mode `0600`).
-3. Run numbered migrations (`migrateToV1`, …) and update `schema_version`.
+3. Run numbered migrations (`migrateToV1`, `migrateToV2`, …) and update `schema_version`.
+
+**v2:** `TS_TaskHistory.JobWire` — serialized operator job for queue replay after restart.
 
 Re-opening an up-to-date DB does **not** create another backup.
 
