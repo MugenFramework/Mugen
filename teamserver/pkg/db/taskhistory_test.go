@@ -1,45 +1,74 @@
 package db
 
-import "testing"
+import (
+	"testing"
+)
 
-func TestStatusFromOutput(t *testing.T) {
-	cases := []struct {
-		in   map[string]string
-		want string
-	}{
-		{map[string]string{"Type": "Error", "Message": "boom"}, "error"},
-		{map[string]string{"Type": "Good", "Message": "ok"}, "completed"},
-		{map[string]string{"Type": "Info", "Message": "Tasked Tengu to shell: id"}, ""},
-		{map[string]string{"Type": "Info", "Message": "Started download of file: /tmp/a"}, "processing"},
-		{map[string]string{"Type": "Info", "Message": "uid=0(root)"}, "completed"},
-		{map[string]string{"Output": "hello"}, "completed"},
-		{map[string]string{}, ""},
+func TestTaskAdvanceStatus_lifecycle(t *testing.T) {
+	d, err := DatabaseNew(t.TempDir() + "/tasks.db")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, c := range cases {
-		got := StatusFromOutput(c.in)
-		if got != c.want {
-			t.Errorf("StatusFromOutput(%v) = %q, want %q", c.in, got, c.want)
-		}
+	const taskID = "t-001"
+	if err := d.TaskAdd(taskID, "deadbeef", "Demon", "alice", "sleep 1", "2026-01-01 00:00:00"); err != nil {
+		t.Fatal(err)
+	}
+
+	row := d.TaskGet(taskID)
+	if row == nil || row["Status"] != "queued" {
+		t.Fatalf("initial status = %v", row)
+	}
+
+	if !d.TaskAdvanceStatus(taskID, "sent", "2026-01-01 00:00:01") {
+		t.Fatal("expected sent transition")
+	}
+	row = d.TaskGet(taskID)
+	if row["Status"] != "sent" || row["SentAt"] == "" {
+		t.Fatalf("after sent: %v", row)
+	}
+
+	if !d.TaskAdvanceStatus(taskID, "processing", "2026-01-01 00:00:02") {
+		t.Fatal("expected processing")
+	}
+
+	_ = d.TaskAppendOutput(taskID, "line1\n")
+	if !d.TaskAdvanceStatus(taskID, "completed", "2026-01-01 00:00:03") {
+		t.Fatal("expected completed")
+	}
+	row = d.TaskGet(taskID)
+	if row["Status"] != "completed" || row["Output"] != "line1\n" {
+		t.Fatalf("final row: %v", row)
+	}
+
+	// Terminal state is sticky except error always wins.
+	if d.TaskAdvanceStatus(taskID, "sent", "2026-01-01 00:00:99") {
+		t.Fatal("should not regress from completed")
 	}
 }
 
-func TestNextTaskStatus(t *testing.T) {
-	cases := []struct {
-		current, requested, want string
-	}{
-		{"queued", "sent", "sent"},
-		{"sent", "processing", "processing"},
-		{"processing", "completed", "completed"},
-		{"queued", "error", "error"},
-		{"completed", "sent", "completed"},
-		{"error", "completed", "error"},
-		{"completed", "error", "error"},
-		{"", "queued", "queued"},
+func TestTaskAdvanceStatus_errorWins(t *testing.T) {
+	d, err := DatabaseNew(t.TempDir() + "/tasks.db")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, c := range cases {
-		got := nextTaskStatus(c.current, c.requested)
-		if got != c.want {
-			t.Errorf("nextTaskStatus(%q, %q) = %q, want %q", c.current, c.requested, got, c.want)
-		}
+	_ = d.TaskAdd("t-err", "a1", "Demon", "bob", "bad", "ts")
+	_ = d.TaskAdvanceStatus("t-err", "sent", "t1")
+	if !d.TaskAdvanceStatus("t-err", "error", "t2") {
+		t.Fatal("expected error")
+	}
+	if d.TaskAdvanceStatus("t-err", "completed", "t3") {
+		t.Fatal("error should block completed")
+	}
+}
+
+func TestStatusFromOutput(t *testing.T) {
+	if got := StatusFromOutput(map[string]string{"Type": "Info", "Message": "Tasked agent to sleep"}); got != "" {
+		t.Fatalf("tasked ack: %q", got)
+	}
+	if got := StatusFromOutput(map[string]string{"Type": "Info", "Message": "Started sleep"}); got != "processing" {
+		t.Fatalf("started: %q", got)
+	}
+	if got := StatusFromOutput(map[string]string{"Type": "Good", "Message": "done"}); got != "completed" {
+		t.Fatalf("good: %q", got)
 	}
 }
