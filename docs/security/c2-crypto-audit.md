@@ -152,7 +152,8 @@ Status: **Tengu AEAD v2** on teamserver + implant. **Demon AEAD v2** on teamserv
 ### Tests to add
 
 - Round-trip AEAD unit tests (Go + implant test vectors).
-- Negative tests: tampered tag, replayed seq, wrong key.
+- Negative tests: tampered tag, replayed seq, wrong key — **Tengu + Demon** (`tengu_aead_v2_test.go`, `demon_aead_v2_test.go`).
+- Fuzz `ParseHeader` (`parse_header_fuzz_test.go`, `go test -fuzz=FuzzParseHeader`).
 - INIT handshake vectors in `teamserver/pkg/agent/*_test.go`.
 - Fuzz `TenguDecrypt` / `ParseHeader` with random buffers (no panic).
 
