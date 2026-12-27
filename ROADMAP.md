@@ -206,7 +206,7 @@ Branch: `develop/v0.3/the-girl-downstairs`
 
 **Teamserver reliability (multi-operator)** - no silent task loss
 
-- [ ] **Task durability** - queued/sent/processing state survives operator disconnect; document what is guaranteed vs best-effort today
+- [x] **Task durability** - [`docs/operations/task-durability.md`](docs/operations/task-durability.md) + tests `TS_TaskHistory` / status machine; **JobQueue** still RAM-only (not replayed on restart)
 - [ ] **Concurrent session handling** - review locks/races on shared agent state under N operators
 - [ ] **Reconnect semantics** - client reconnect without duplicating side effects where idempotency matters
 - [ ] **Dead agent policy** - consistent session marks vs pending tasks
@@ -222,7 +222,7 @@ Branch: `develop/v0.3/the-girl-downstairs`
 - [x] **Teamserver CI** - `make ts-test`
 - [ ] **E2E demo script** - teamserver + client + payload check-in (`make e2e-smoke` / `scripts/e2e-smoke.sh` = ts-test + login WS opérateur in-process only)
 - [ ] **Client CI** - build gate on PR (Qt)
-- [ ] **Integration tests** - operator login WS + SQLite in `operator_login_test.go`; still need one task round-trip beyond `ws_operator_test.go`
+- [x] **Integration tests** - operator login WS (`operator_login_test.go`); task DB lifecycle (`task_lifecycle_test.go`); Demon HTTP GET_JOB → `TaskMarkSent` (`demon_http_roundtrip_test.go`); client UI E2E still open
 
 ---
 
