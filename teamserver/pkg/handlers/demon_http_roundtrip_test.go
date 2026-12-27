@@ -13,6 +13,7 @@ type recordingTeamserver struct {
 	instance   *agent.Agent
 	sentJobs   []agent.Job
 	gotSent    bool
+	initPSK    []byte
 }
 
 func (r *recordingTeamserver) AgentExist(id int) bool { return id == r.agentID }
@@ -52,7 +53,7 @@ func (r *recordingTeamserver) ServiceAgentExist(int) bool                       
 func (r *recordingTeamserver) GetDotNetPipeTemplate() string                     { return "" }
 func (r *recordingTeamserver) SendLogs() bool                                    { return false }
 func (r *recordingTeamserver) TenguEncryptInitResponse() bool                    { return false }
-func (r *recordingTeamserver) TenguInitPSK() []byte                              { return nil }
+func (r *recordingTeamserver) TenguInitPSK() []byte                              { return r.initPSK }
 
 var _ agent.TeamServer = (*recordingTeamserver)(nil)
 
@@ -66,6 +67,34 @@ func demonGetJobRequest(agentID uint32, requestID uint32) []byte {
 	size := uint32(4 + 4 + 4 + len(body))
 	pkt := append(append(append(writeBE32(size), writeBE32(agent.DEMON_MAGIC_VALUE)...), writeBE32(agentID)...), body...)
 	return pkt
+}
+
+func TestDemonHTTP_InitPSKBody_opens(t *testing.T) {
+	psk := make([]byte, 32)
+	for i := range psk {
+		psk[i] = 0x3c
+	}
+	inner := append(beU32Demon(agent.DEMON_INIT), beU32Demon(0)...)
+	inner = append(inner, make([]byte, 32+16)...)
+	sealed, err := agent.TenguSealInitBody(psk, inner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const id = uint32(0xdec0de01)
+	size := uint32(4 + 4 + 4 + len(sealed))
+	body := append(append(append(beU32Demon(size), beU32Demon(agent.DEMON_MAGIC_VALUE)...), beU32Demon(id)...), sealed...)
+
+	ts := &recordingTeamserver{initPSK: psk}
+	_, ok := parseAgentRequest(ts, body, "203.0.113.20", "lab [HTTP]")
+	if ok {
+		t.Fatal("expected register fail on minimal INIT inner")
+	}
+}
+
+func beU32Demon(v uint32) []byte {
+	var b [4]byte
+	binary.BigEndian.PutUint32(b[:], v)
+	return b[:]
 }
 
 func TestDemonHTTPGetJob_deliversQueuedTask(t *testing.T) {

@@ -1,6 +1,9 @@
 package builder
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestDemonExtraDefines_AEAD(t *testing.T) {
 	tests := map[string]bool{
@@ -27,5 +30,10 @@ func TestDemonExtraDefines_AEAD(t *testing.T) {
 	}
 	if !demonAeadV2FromConfig(map[string]interface{}{"DemonAeadV2": true}) {
 		t.Fatal("bool true")
+	}
+	pskHex := strings.Repeat("cd", 32)
+	pskDefs := demonInitPSKDefines(map[string]interface{}{"TenguInitPSK": pskHex})
+	if len(pskDefs) != 2 || pskDefs[0] != "DEMON_INIT_PSK=1" {
+		t.Fatalf("init psk defines: %v", pskDefs)
 	}
 }

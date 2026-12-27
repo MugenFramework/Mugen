@@ -42,7 +42,7 @@ type ServerProfile struct {
 	RequireOperatorSessionKEX bool `yaotl:"RequireOperatorSessionKEX,optional"`
 	// EncryptTenguInitResponse seals the 4-byte Tengu INIT agent-id with ChaCha20 stream (nonce||ct).
 	EncryptTenguInitResponse bool `yaotl:"EncryptTenguInitResponse,optional"`
-	// TenguInitPSK hex (64 chars) encrypts INIT bodies with ChaCha20 stream; must match Tengu build option.
+	// TenguInitPSK hex (64 chars) encrypts Tengu/Demon INIT bodies (ChaCha20 stream); match implant build option.
 	TenguInitPSK string `yaotl:"TenguInitPSK,optional"`
 	// TODO: add WebSocket server config
 	// Path for Mugen connection

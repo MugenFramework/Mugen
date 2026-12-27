@@ -52,6 +52,7 @@ set( CRYPT_SOURCE
         src/crypt/SessionCrypt.c
         src/crypt/monocypher.c
         src/crypt/DemonAeadV2.c
+        src/crypt/DemonInitWire.c
 )
 
 set( MAIN_SOURCE

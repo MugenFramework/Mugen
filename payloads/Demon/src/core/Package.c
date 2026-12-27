@@ -6,6 +6,7 @@
 #include <core/TransportSmb.h>
 
 #include <crypt/SessionCrypt.h>
+#include <crypt/DemonInitWire.h>
 #if defined( DEMON_AEAD_V2 ) && ( DEMON_AEAD_V2 == 1 )
 #include <crypt/DemonAeadV2.h>
 #endif
@@ -259,6 +260,13 @@ BOOL PackageTransmitNow(
                 Instance->Config.AES.Key,
                 Instance->Config.AES.IV
             );
+        }
+
+        if ( Package->CommandID == DEMON_INITIALIZE ) {
+            if ( ! DemonSealInitWirePSK( Package ) ) {
+                PUTS_DONT_SEND( "DemonSealInitWirePSK failed" )
+                return FALSE;
+            }
         }
 
         if ( TransportSend( Package->Buffer, Package->Length, Response, Size ) ) {

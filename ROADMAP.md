@@ -220,7 +220,7 @@ Branch: `develop/v0.3/the-girl-downstairs`
 **Quality**
 
 - [x] **Teamserver CI** - [`teamserver-test.yml`](.github/workflows/teamserver-test.yml) : `scripts/e2e-smoke.sh` (ts-test, WS/tâches, golden Tengu AEAD C)
-- [ ] **E2E demo script** - `make e2e-demo` / `scripts/e2e-demo.sh` (smoke + **Tengu INIT HTTP** in-process via `tengu_init_http_test.go`); binaire payload réel reste manuel labo
+- [x] **E2E demo script** - `make e2e-demo` / `scripts/e2e-demo.sh` = `e2e-smoke` (ts-test, WS, Demon/Tengu handlers INIT/GET_JOB, AEAD golden C) ; **labo binaire réel** documenté en fin de script (hors CI)
 - [x] **Client CI** - [`.github/workflows/client-build.yml`](.github/workflows/client-build.yml) (`make client-compile` MinGW+Qt5)
 - [x] **Integration tests** - operator login WS; task DB lifecycle; Demon HTTP GET_JOB (`demon_http_roundtrip_test.go`); Tengu INIT HTTP (`tengu_init_http_test.go`); client UI E2E still open
 
@@ -233,7 +233,7 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 - [x] **Audit report** - [`docs/security/c2-crypto-audit.md`](docs/security/c2-crypto-audit.md) (integrity, auth, replay, keys, desync)
 - [x] **Build-time key risk** - covered in audit (Tengu runtime key + INIT cleartext; Demon registration prefix; profile secrets)
 - [x] **Target design** - ChaCha20-Poly1305 v2 frame + matrix in [`c2-crypto-audit.md`](docs/security/c2-crypto-audit.md)
-- [ ] **Implement MVP hardening** - **Tengu/Demon AEAD v2** livrés ; **INIT Tengu** : corps PSK (`Teamserver.TenguInitPSK` / `TenguInitPSK` build) + réponse chiffrable ; ouvert : **Demon INIT / registration en clair**
+- [x] **Implement MVP hardening** - **Tengu/Demon AEAD v2** ; **INIT PSK** partagé Tengu+Demon + réponse INIT Tengu chiffrable ; legacy cleartext si PSK absent
 
 ---
 

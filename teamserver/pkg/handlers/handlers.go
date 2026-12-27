@@ -285,6 +285,13 @@ func handleDemonAgent(Teamserver agent.TeamServer, Header agent.Header, External
 	} else {
 		logger.Debug("Agent does not exists. hope this is a register request")
 
+		if opened, ok := agent.TenguOpenInitBody(Teamserver.TenguInitPSK(), Header.Data); !ok {
+			logger.Debug("Demon: failed to decrypt INIT body")
+			return Response, false
+		} else {
+			Header.Data = opened
+		}
+
 		var (
 			Command = Header.Data.ParseInt32()
 		)
