@@ -13,18 +13,7 @@ const legacyAgentsSchema = `CREATE TABLE "TS_Agents" ("AgentID" int, "Active" in
 func TestAliasMigrationOnLegacyDB(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "legacy.db")
 
-	/* build a database that looks like one written before agent aliasing */
-	legacy, err := DatabaseNew(path)
-	if err != nil {
-		t.Fatalf("DatabaseNew: %v", err)
-	}
-	if _, err := legacy.db.Exec(`DROP TABLE "TS_Agents"`); err != nil {
-		t.Fatalf("drop TS_Agents: %v", err)
-	}
-	if _, err := legacy.db.Exec(legacyAgentsSchema); err != nil {
-		t.Fatalf("create legacy TS_Agents: %v", err)
-	}
-	legacy.db.Close()
+	rewindLegacyAgentsTable(t, path, legacyAgentsSchema)
 
 	/* reopening has to migrate the Alias column in */
 	db, err := DatabaseNew(path)
