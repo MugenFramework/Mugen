@@ -46,8 +46,16 @@ func (db *DB) TaskClearJobWire(taskID string) error {
 	return err
 }
 
-// TaskListQueuedWithJobWire returns queued tasks that still have a persisted job payload.
-func (db *DB) TaskListQueuedWithJobWire(agentID string) []map[string]string {
+// TaskRewindSentWithJobWire resets sent tasks that still carry JobWire (teamserver restart replay).
+func (db *DB) TaskRewindSentWithJobWire() {
+	_, _ = db.db.Exec(
+		`UPDATE TS_TaskHistory SET Status = 'queued'
+		 WHERE COALESCE(Status, '') = 'sent' AND JobWire IS NOT NULL AND JobWire != ''`,
+	)
+}
+
+// TaskListPendingWithJobWire returns queued/sent tasks that still have a persisted job payload.
+func (db *DB) TaskListPendingWithJobWire(agentID string) []map[string]string {
 	if agentID == "" {
 		return nil
 	}
@@ -55,7 +63,9 @@ func (db *DB) TaskListQueuedWithJobWire(agentID string) []map[string]string {
 		`SELECT TaskID, AgentID, AgentType, Operator, CommandLine, Output, Comment, Timestamp,
 		        COALESCE(Status, ''), COALESCE(SentAt, ''), COALESCE(CompletedAt, ''), COALESCE(JobWire, '')
 		 FROM TS_TaskHistory
-		 WHERE AgentID = ? AND COALESCE(Status, 'queued') = 'queued' AND JobWire IS NOT NULL AND JobWire != ''
+		 WHERE AgentID = ?
+		   AND COALESCE(Status, 'queued') IN ('queued', 'sent')
+		   AND JobWire IS NOT NULL AND JobWire != ''
 		 ORDER BY Timestamp ASC`,
 		agentID,
 	)
@@ -158,6 +168,7 @@ func (db *DB) TaskFailOpenForAgent(agentID, completedAt string) []string {
 		if !db.TaskAdvanceStatus(taskID, "error", completedAt) {
 			continue
 		}
+		_ = db.TaskClearJobWire(taskID)
 		_ = db.TaskAppendOutput(taskID, taskDeadAgentNote)
 		updated = append(updated, taskID)
 	}

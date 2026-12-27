@@ -26,7 +26,7 @@ All operators read the same `TS_TaskHistory` rows. There is no per-operator task
 
 ## Gaps (Phase 1 roadmap)
 
-- Jobs queued **after** schema v2 persist a wire blob on `OnJobQueued`; teamserver **restoreQueuedJobs** reloads `Status=queued` rows on startup. Tasks without `JobWire` (legacy or marshal failure) are still history-only.
+- Jobs queued **after** schema v2 persist a wire blob on `OnJobQueued` until the task reaches **completed** or **error** (not cleared at `sent`). **restoreQueuedJobs** reloads `queued` and rewinds `sent` rows that still have `JobWire` after restart. Tasks without `JobWire` remain history-only; duplicate delivery is possible if the agent already executed the job before crash.
 - No explicit idempotency key on agent command delivery (duplicate callbacks depend on agent/command handling).
 - `sent` without agent ACK does not automatically re-queue.
 

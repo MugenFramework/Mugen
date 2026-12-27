@@ -206,7 +206,7 @@ Branch: `develop/v0.3/the-girl-downstairs`
 
 **Teamserver reliability (multi-operator)** - no silent task loss
 
-- [x] **Task durability** - [`docs/operations/task-durability.md`](docs/operations/task-durability.md) + tests `TS_TaskHistory` / status machine; **JobQueue replay** via `JobWire` (schema v2) pour tâches `queued`
+- [x] **Task durability** - [`docs/operations/task-durability.md`](docs/operations/task-durability.md) + tests `TS_TaskHistory` / status machine; **JobQueue replay** via `JobWire` (schema v2, rejeu `queued` + rewind `sent`)
 - [x] **Concurrent session handling** - `jobQueueMtx` on `JobQueue`/`Tasks`; [`docs/operations/concurrent-operators.md`](docs/operations/concurrent-operators.md)
 - [x] **Reconnect semantics** - kick stale WS same username on login ([`operator-reconnect.md`](docs/operations/operator-reconnect.md)); event replay still full sync
 - [x] **Dead agent policy** - `Died` clears queue + `TaskFailOpenForAgent`; [`docs/operations/dead-agent-policy.md`](docs/operations/dead-agent-policy.md)

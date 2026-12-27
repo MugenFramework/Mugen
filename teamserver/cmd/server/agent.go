@@ -369,6 +369,7 @@ func (t *Teamserver) restoreQueuedJobs() int {
 	if t.DB == nil {
 		return 0
 	}
+	t.DB.TaskRewindSentWithJobWire()
 	seen := make(map[string]struct{})
 	var restored int
 	for _, ag := range t.Agents.Agents {
@@ -380,7 +381,7 @@ func (t *Teamserver) restoreQueuedJobs() int {
 			if agentID == "" {
 				continue
 			}
-			for _, row := range t.DB.TaskListQueuedWithJobWire(agentID) {
+			for _, row := range t.DB.TaskListPendingWithJobWire(agentID) {
 				taskID := row["TaskID"]
 				if taskID == "" {
 					continue
@@ -531,7 +532,6 @@ func (t *Teamserver) TaskMarkSent(jobs []agent.Job) {
 		if t.DB.TaskAdvanceStatus(job.TaskID, "sent", now) {
 			t.broadcastTask(job.TaskID)
 		}
-		_ = t.DB.TaskClearJobWire(job.TaskID)
 	}
 }
 
@@ -548,6 +548,9 @@ func (t *Teamserver) noteTaskConsole(taskID string, output map[string]string) {
 	}
 	now := time.Now().UTC().Format("02/01/2006 15:04:05")
 	if t.DB.TaskAdvanceStatus(taskID, status, now) {
+		if status == "completed" || status == "error" {
+			_ = t.DB.TaskClearJobWire(taskID)
+		}
 		t.broadcastTask(taskID)
 	}
 }
