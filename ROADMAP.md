@@ -207,9 +207,9 @@ Branch: `develop/v0.3/the-girl-downstairs`
 **Teamserver reliability (multi-operator)** - no silent task loss
 
 - [x] **Task durability** - [`docs/operations/task-durability.md`](docs/operations/task-durability.md) + tests `TS_TaskHistory` / status machine; **JobQueue** still RAM-only (not replayed on restart)
-- [ ] **Concurrent session handling** - review locks/races on shared agent state under N operators
+- [x] **Concurrent session handling** - `jobQueueMtx` on `JobQueue`/`Tasks`; [`docs/operations/concurrent-operators.md`](docs/operations/concurrent-operators.md)
 - [ ] **Reconnect semantics** - client reconnect without duplicating side effects where idempotency matters
-- [ ] **Dead agent policy** - consistent session marks vs pending tasks
+- [x] **Dead agent policy** - `Died` clears queue + `TaskFailOpenForAgent`; [`docs/operations/dead-agent-policy.md`](docs/operations/dead-agent-policy.md)
 
 **Persistence and migrations**
 
