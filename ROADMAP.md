@@ -202,7 +202,7 @@ Branch: `develop/v0.3/the-girl-downstairs`
 - [x] **Per-IP auth backoff** - failed operator logins (memory-only, decay; `operator_auth_backoff.go`)
 - [x] **Operator password storage** - `PasswordKDF` (Argon2id over SHA3 login hash); legacy `Password` plaintext still works; `mugen operator hash-password`
 - [x] **HTTP listener audit** - [`docs/security/http-listener-audit.md`](docs/security/http-listener-audit.md) (camouflage, sizes, errors, rate limit 180/min/IP); [`reverse-proxy-agent.md`](docs/operations/reverse-proxy-agent.md) (XFF / `BehindRedir`)
-- [ ] **Per-session operator KEX** - pinning TLS profil + vérif client `TeamserverTLS` livrés (v0.3.0) ; échange de clés applicatif par session reste ouvert
+- [x] **Per-session operator KEX** - X25519 + HKDF au login (`OperatorKEX*Pub`), enveloppes WS ChaCha20-Poly1305 (`Enc`) après auth ; profil `RequireOperatorSessionKEX` ; client Qt + teamserver
 
 **Teamserver reliability (multi-operator)** - no silent task loss
 
@@ -233,7 +233,7 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 - [x] **Audit report** - [`docs/security/c2-crypto-audit.md`](docs/security/c2-crypto-audit.md) (integrity, auth, replay, keys, desync)
 - [x] **Build-time key risk** - covered in audit (Tengu runtime key + INIT cleartext; Demon registration prefix; profile secrets)
 - [x] **Target design** - ChaCha20-Poly1305 v2 frame + matrix in [`c2-crypto-audit.md`](docs/security/c2-crypto-audit.md)
-- [ ] **Implement MVP hardening** - **Tengu AEAD v2** + **Demon AEAD v2** livrés teamserver + implant (`TenguAeadV2` / `DemonAeadV2` au build) ; ouvert : **INIT / enregistrement encore en clair**
+- [ ] **Implement MVP hardening** - **Tengu/Demon AEAD v2** teamserver + implant ; **réponse INIT Tengu** chiffrable (`EncryptTenguInitResponse` / `TenguEncryptInitResponse`) ; ouvert : **corps INIT / enregistrement Demon encore en clair**
 
 ---
 

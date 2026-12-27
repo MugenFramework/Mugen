@@ -221,6 +221,9 @@ bool Packager::DispatchInitConnection( Util::Packager::PPackage Package )
     {
         case Util::Packager::InitConnection::Success:
         {
+            if ( MugenX::Connector )
+                MugenX::Connector->activateOperatorKEXFromLogin( Package );
+
             if ( !teamserverTlsLoginMatches( Package ) ) {
                 MessageBox(
                     "Teamserver TLS mismatch",

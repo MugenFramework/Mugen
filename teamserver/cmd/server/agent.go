@@ -634,6 +634,10 @@ func (t *Teamserver) SendLogs() bool {
 	return t.Flags.Server.SendLogs
 }
 
+func (t *Teamserver) TenguEncryptInitResponse() bool {
+	return t.EncryptTenguInitResponse
+}
+
 func (t *Teamserver) GetDotNetPipeTemplate() string {
 	PipeTemplate := t.Profile.Config.Demon.DotNetNamePipe
 

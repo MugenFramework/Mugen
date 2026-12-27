@@ -19,7 +19,7 @@ type (
 	teamserver int
 )
 
-func Authenticated(authed bool, teamserverTLS string) packager.Package {
+func Authenticated(authed bool, teamserverTLS, operatorKEXServerPub string) packager.Package {
 
 	if authed {
 		info := map[string]any{
@@ -27,6 +27,9 @@ func Authenticated(authed bool, teamserverTLS string) packager.Package {
 		}
 		if teamserverTLS != "" {
 			info["TeamserverTLS"] = teamserverTLS
+		}
+		if operatorKEXServerPub != "" {
+			info["OperatorKEXServerPub"] = operatorKEXServerPub
 		}
 		return packager.Package{
 			Head: packager.Head{

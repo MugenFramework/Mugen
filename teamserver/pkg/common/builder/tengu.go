@@ -389,11 +389,21 @@ func (b *TenguBuilder) DeletePayload() {
 
 // tenguExtraCflags returns gcc -D flags from builder config (exported logic for tests).
 func tenguExtraCflags(cfg map[string]interface{}) string {
+	var flags []string
 	if val, ok := cfg["TenguAeadV2"].(string); ok {
 		switch strings.ToLower(strings.TrimSpace(val)) {
 		case "1", "true", "yes", "on":
-			return " -DTENGU_AEAD_V2=1"
+			flags = append(flags, "-DTENGU_AEAD_V2=1")
 		}
 	}
-	return ""
+	if val, ok := cfg["TenguEncryptInitResponse"].(string); ok {
+		switch strings.ToLower(strings.TrimSpace(val)) {
+		case "1", "true", "yes", "on":
+			flags = append(flags, "-DTENGU_ENCRYPT_INIT_RSP=1")
+		}
+	}
+	if len(flags) == 0 {
+		return ""
+	}
+	return " " + strings.Join(flags, " ")
 }

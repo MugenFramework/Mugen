@@ -700,7 +700,7 @@ func (t *Teamserver) handleRequest(id string) {
 
 	if !authOK {
 		logger.Error("Client [User: " + pk.Body.Info["User"].(string) + "] failed to Authenticate! (" + colors.Red(client.GlobalIP) + ")")
-		err := t.SendEvent(id, events.Authenticated(false, ""))
+		err := t.SendEvent(id, events.Authenticated(false, "", ""))
 		if err != nil {
 			logger.Error("client (" + colors.Red(id) + ") error while sending authenticate message: " + colors.Red(err))
 		}
@@ -721,7 +721,16 @@ func (t *Teamserver) handleRequest(id string) {
 			client.ClientVersion = v
 		}
 
-		err := t.SendEvent(id, events.Authenticated(true, t.TeamserverTLSFingerprint))
+		serverKEXPub, kexErr := t.establishOperatorSessionKEX(client, pk)
+		if kexErr != nil {
+			logger.Debug("Operator session KEX failed: " + kexErr.Error())
+			_ = t.SendEvent(id, events.Authenticated(false, "", ""))
+			_ = client.Connection.Close()
+			t.RemoveClient(id)
+			return
+		}
+
+		err := t.SendEvent(id, events.Authenticated(true, t.TeamserverTLSFingerprint, serverKEXPub))
 		if err != nil {
 			logger.Error("client (" + colors.Red(id) + ") error while sending authenticate message:" + colors.Red(err))
 		}
@@ -765,7 +774,17 @@ func (t *Teamserver) handleRequest(id string) {
 			return
 		}
 
-		pk := client.Packager.CreatePackage(string(EventPackage))
+		eventBody := EventPackage
+		if client.Authenticated && client.OperatorWSAEADActive {
+			opened, openErr := client.openOperatorWS(EventPackage)
+			if openErr != nil {
+				logger.Warn("Operator WS decrypt failed for " + colors.Blue(client.Username) + ": " + openErr.Error())
+				continue
+			}
+			eventBody = opened
+		}
+
+		pk := client.Packager.CreatePackage(string(eventBody))
 		if !operatorPackageValid(pk) {
 			logger.Warn("Ignored invalid operator package from " + colors.Blue(client.Username))
 			continue
@@ -786,6 +805,10 @@ func (t *Teamserver) SetProfile(path string) {
 		logger.SetStdOut(os.Stderr)
 		logger.Error("Profile error:", colors.Red(err))
 		os.Exit(1)
+	}
+	if t.Profile.Config.Server != nil {
+		t.EncryptTenguInitResponse = t.Profile.Config.Server.EncryptTenguInitResponse
+		t.RequireOperatorSessionKEX = t.Profile.Config.Server.RequireOperatorSessionKEX
 	}
 }
 
@@ -956,7 +979,17 @@ func (t *Teamserver) SendEvent(id string, pk packager.Package) error {
 		}
 		client.Mutex.Lock()
 
-		err = client.Connection.WriteMessage(websocket.BinaryMessage, buffer.Bytes())
+		out := buffer.Bytes()
+		if client.OperatorWSAEADActive && !operatorEventCleartext(pk) {
+			sealed, sealErr := client.sealOperatorWS(out)
+			if sealErr != nil {
+				client.Mutex.Unlock()
+				return sealErr
+			}
+			out = sealed
+		}
+
+		err = client.Connection.WriteMessage(websocket.BinaryMessage, out)
 		if err != nil {
 			// TODO: comment this line out as it seems to crash the server
 			//t.Clients[id].Mutex.Unlock()

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"Mugen/pkg/agent"
+	"Mugen/pkg/common/parser"
 	"Mugen/pkg/packager"
 
 	"github.com/gin-gonic/gin"
@@ -60,8 +61,16 @@ func (t *tenguRegisterTeamserver) ServiceAgent(int) agent.ServiceAgentInterface 
 func (t *tenguRegisterTeamserver) ServiceAgentExist(int) bool                        { return false }
 func (t *tenguRegisterTeamserver) GetDotNetPipeTemplate() string                     { return "" }
 func (t *tenguRegisterTeamserver) SendLogs() bool                                    { return false }
+func (t *tenguRegisterTeamserver) TenguEncryptInitResponse() bool                    { return false }
 
 var _ agent.TeamServer = (*tenguRegisterTeamserver)(nil)
+
+type tenguEncryptInitTeamserver struct {
+	tenguRegisterTeamserver
+	encryptInit bool
+}
+
+func (t *tenguEncryptInitTeamserver) TenguEncryptInitResponse() bool { return t.encryptInit }
 
 func parseAgentIDHex(name string) (int, error) {
 	id, err := strconv.ParseInt(name, 16, 32)
@@ -97,6 +106,29 @@ func buildTenguInitHTTPBody(agentID uint32, key []byte) []byte {
 
 	size := uint32(4 + 4 + 4 + len(inner))
 	return append(append(append(beU32(size), beU32(agent.TENGU_MAGIC_VALUE)...), beU32(agentID)...), inner...)
+}
+
+func TestTenguHTTP_InitEncryptedResponse(t *testing.T) {
+	const id = uint32(0xaabbccdd)
+	key := bytes.Repeat([]byte{0x7e}, 32)
+	body := buildTenguInitHTTPBody(id, key)
+
+	ts := &tenguEncryptInitTeamserver{encryptInit: true}
+	resp, ok := parseAgentRequest(ts, body, "203.0.113.11", "lab [HTTP]")
+	if !ok {
+		t.Fatal("parseAgentRequest failed")
+	}
+	if resp.Len() != 16 {
+		t.Fatalf("encrypted init response len = %d", resp.Len())
+	}
+	dec, decOK := agent.TenguDecrypt(key, parser.NewParser(resp.Bytes()))
+	if !decOK || dec.Length() < 4 {
+		t.Fatal("failed to decrypt init response")
+	}
+	got := binary.LittleEndian.Uint32(dec.Buffer()[:4])
+	if got != id {
+		t.Fatalf("agent id = %x", got)
+	}
 }
 
 func TestTenguHTTP_InitRegistersAgent(t *testing.T) {

@@ -1,6 +1,9 @@
 package builder
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestTenguExtraCflags_AEAD(t *testing.T) {
 	t.Parallel()
@@ -21,5 +24,8 @@ func TestTenguExtraCflags_AEAD(t *testing.T) {
 	}
 	if got := tenguExtraCflags(map[string]interface{}{}); got != "" {
 		t.Fatalf("missing key: got %q", got)
+	}
+	if got := tenguExtraCflags(map[string]interface{}{"TenguEncryptInitResponse": "true"}); got == "" || !strings.Contains(got, "TENGU_ENCRYPT_INIT_RSP") {
+		t.Fatalf("init rsp flags: %q", got)
 	}
 }

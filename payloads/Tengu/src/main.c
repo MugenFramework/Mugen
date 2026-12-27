@@ -593,11 +593,22 @@ int main(void) {
             return 1;
         }
 
-        // Server echoes back the agent ID (4B LE).
-        uint32_t confirmed_id = (uint32_t)resp[0]
-            | ((uint32_t)resp[1] << 8)
-            | ((uint32_t)resp[2] << 16)
-            | ((uint32_t)resp[3] << 24);
+        uint32_t confirmed_id = 0;
+#ifdef TENGU_ENCRYPT_INIT_RSP
+        if (resp_len == 16) {
+            chacha20_xcrypt(g_chacha_key, resp, 0, resp + 12, 4);
+            confirmed_id = (uint32_t)resp[12]
+                | ((uint32_t)resp[13] << 8)
+                | ((uint32_t)resp[14] << 16)
+                | ((uint32_t)resp[15] << 24);
+        } else
+#endif
+        {
+            confirmed_id = (uint32_t)resp[0]
+                | ((uint32_t)resp[1] << 8)
+                | ((uint32_t)resp[2] << 16)
+                | ((uint32_t)resp[3] << 24);
+        }
         g_agent_id = confirmed_id;
         free(resp);
 

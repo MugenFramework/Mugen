@@ -70,6 +70,8 @@ type TeamServer interface {
 	GetDotNetPipeTemplate() string
 
 	SendLogs() bool
+
+	TenguEncryptInitResponse() bool
 }
 
 type Job struct {

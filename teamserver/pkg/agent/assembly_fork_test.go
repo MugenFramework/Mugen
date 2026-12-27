@@ -38,6 +38,7 @@ func (stubTeamServer) ListenerAdd(string, int, any) packager.Package       { ret
 func (stubTeamServer) ServiceAgent(int) ServiceAgentInterface              { return nil }
 func (stubTeamServer) ServiceAgentExist(int) bool                          { return false }
 func (stubTeamServer) SendLogs() bool                                      { return false }
+func (stubTeamServer) TenguEncryptInitResponse() bool                    { return false }
 
 var _ TeamServer = stubTeamServer{}
 

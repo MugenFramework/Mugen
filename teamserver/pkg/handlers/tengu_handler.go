@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"Mugen/pkg/agent"
-	"Mugen/pkg/common/packer"
 	"Mugen/pkg/common/parser"
 	"Mugen/pkg/logger"
 )
@@ -121,22 +120,23 @@ func handleTenguAgent(Teamserver agent.TeamServer, Header agent.Header, External
 		Teamserver.AgentAdd(Agent)
 		Teamserver.AgentSendNotify(Agent)
 
-		// Respond with the confirmed AgentID (4 bytes LE). INIT is always cleartext.
-		var Pk = packer.NewPacker(nil, nil)
-		Pk.AddUInt32(uint32(Header.AgentID))
-		Build := Pk.Build()
-
-		// Overwrite with raw LE encoding (packer doesn't encrypt with nil keys).
 		rawID := make([]byte, 4)
 		binary.LittleEndian.PutUint32(rawID, uint32(Header.AgentID))
 
-		_, err = Response.Write(rawID)
+		if Teamserver.TenguEncryptInitResponse() && len(Agent.Encryption.ChaCha20Key) == 32 {
+			enc, encErr := agent.TenguEncrypt(Agent.Encryption.ChaCha20Key, rawID)
+			if encErr != nil {
+				logger.Error("Tengu: encrypt init response: " + encErr.Error())
+				return Response, false
+			}
+			_, err = Response.Write(enc)
+		} else {
+			_, err = Response.Write(rawID)
+		}
 		if err != nil {
 			logger.Error("Tengu: couldn't write init response: " + err.Error())
 			return Response, false
 		}
-
-		_ = Build
 		logger.Debug(fmt.Sprintf("Tengu agent registered: %s (%s@%s)", Agent.DisplayID, Agent.Info.Username, Agent.Info.Hostname))
 	}
 

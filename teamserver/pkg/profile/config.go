@@ -38,6 +38,10 @@ type ServerProfile struct {
 	MinClientVersion string `yaotl:"MinClientVersion,optional"`
 	// PinTeamserverTLS requires login Info["ObservedTeamserverTLS"] to match this SHA-256 fingerprint.
 	PinTeamserverTLS string `yaotl:"PinTeamserverTLS,optional"`
+	// RequireOperatorSessionKEX rejects logins without OperatorKEXClientPub (64 hex chars).
+	RequireOperatorSessionKEX bool `yaotl:"RequireOperatorSessionKEX,optional"`
+	// EncryptTenguInitResponse seals the 4-byte Tengu INIT agent-id with ChaCha20 stream (nonce||ct).
+	EncryptTenguInitResponse bool `yaotl:"EncryptTenguInitResponse,optional"`
 	// TODO: add WebSocket server config
 	// Path for Mugen connection
 	// TLS or not
