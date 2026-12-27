@@ -201,7 +201,7 @@ Branch: `develop/v0.3/the-girl-downstairs`
 
 - [x] **Per-IP auth backoff** - failed operator logins (memory-only, decay; `operator_auth_backoff.go`)
 - [x] **Operator password storage** - `PasswordKDF` (Argon2id over SHA3 login hash); legacy `Password` plaintext still works; `mugen operator hash-password`
-- [ ] **HTTP listener audit** - agent listeners (auth, sizes, errors)
+- [x] **HTTP listener audit** - [`docs/security/http-listener-audit.md`](docs/security/http-listener-audit.md) (camouflage, sizes, errors); body caps HTTP/external/DoH; rate limits + XFF proxy notes still open
 - [ ] **Per-session operator KEX** - replace static Havoc fingerprint; profile/version gate (v0.3.0 or v0.3.1)
 
 **Teamserver reliability (multi-operator)** - no silent task loss
