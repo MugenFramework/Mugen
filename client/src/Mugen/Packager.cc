@@ -28,11 +28,11 @@ QString normalizeTlsFingerprint( const QString& fp )
 bool teamserverTlsLoginMatches( const Util::Packager::PPackage& Package )
 {
     const auto it = Package->Body.Info.find( "TeamserverTLS" );
-    if ( it == Package->Body.Info.end() || it->second.empty() )
+    if ( it == Package->Body.Info.end() || it.value().empty() )
         return true;
 
     const QString observed = normalizeTlsFingerprint( MugenX::Teamserver.TLSFingerprint );
-  const QString claimed  = normalizeTlsFingerprint( QString::fromStdString( it->second ) );
+    const QString claimed  = normalizeTlsFingerprint( QString::fromStdString( it.value() ) );
     if ( observed.isEmpty() )
         return true;
     return observed == claimed;
