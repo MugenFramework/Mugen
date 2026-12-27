@@ -27,9 +27,10 @@ QByteArray operatorKEXGeneratePrivateKey()
     QByteArray sk( 32, '\0' );
     for ( int i = 0; i < 32; ++i )
         sk[ i ] = char( QRandomGenerator::global()->generate() & 0xff );
-    sk[ 0 ] &= 0xf8;
-    sk[ 31 ] &= 0x7f;
-    sk[ 31 ] |= 0x40;
+    auto* raw = reinterpret_cast<uint8_t*>( sk.data() );
+    raw[ 0 ] &= 0xf8;
+    raw[ 31 ] &= 0x7f;
+    raw[ 31 ] |= 0x40;
     return sk;
 }
 

@@ -146,13 +146,13 @@ QByteArray Connector::sealOperatorMessage( const QByteArray& plain ) const
 void Connector::activateOperatorKEXFromLogin( const Util::Packager::PPackage& package )
 {
     const auto it = package->Body.Info.find( "OperatorKEXServerPub" );
-    if ( it == package->Body.Info.end() || it->second.empty() )
+    if ( it == package->Body.Info.end() || it.value().empty() )
         return;
     if ( OperatorKEXPrivateKey.size() != 32 )
         return;
 
-    const QByteArray serverPub = QByteArray::fromHex( QString::fromStdString( it->second ).toLatin1() );
-    OperatorSessionKey         = Util::operatorSessionKey( OperatorKEXPrivateKey, serverPub );
+    const QByteArray serverPub = QByteArray::fromHex( QString::fromStdString( it.value() ).toLatin1() );
+    OperatorSessionKey         = ::Util::operatorSessionKey( OperatorKEXPrivateKey, serverPub );
     if ( OperatorSessionKey.size() != 32 )
         return;
     OperatorWSAEADActive = true;
@@ -239,8 +239,8 @@ void Connector::SendLogin()
     if ( !MugenX::Teamserver.TLSFingerprint.isEmpty() )
         Body.Info[ "ObservedTeamserverTLS" ] = MugenX::Teamserver.TLSFingerprint.toStdString();
 
-    OperatorKEXPrivateKey = Util::operatorKEXGeneratePrivateKey();
-    const QByteArray clientPub = Util::operatorKEXPublicKey( OperatorKEXPrivateKey );
+    OperatorKEXPrivateKey = ::Util::operatorKEXGeneratePrivateKey();
+    const QByteArray clientPub = ::Util::operatorKEXPublicKey( OperatorKEXPrivateKey );
     if ( clientPub.size() == 32 )
         Body.Info[ "OperatorKEXClientPub" ] = clientPub.toHex().toStdString();
 
