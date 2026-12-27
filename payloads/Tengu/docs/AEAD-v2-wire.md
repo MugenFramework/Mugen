@@ -1,6 +1,6 @@
 # Tengu application crypto v2 (AEAD)
 
-Teamserver support lives in `teamserver/pkg/agent/tengu_aead_v2.go`. **Implant support is not merged yet** — implement against this doc and `teamserver/pkg/agent/testdata/tengu_aead_v2_golden.json`.
+Teamserver: `teamserver/pkg/agent/tengu_aead_v2.go`. Implant: `src/aead_v2.c` + Monocypher (`THIRD_PARTY.md`), enabled with build flag `TenguAeadV2=true` → `-DTENGU_AEAD_V2=1`.
 
 ## Frame layout (after HTTP/DNS/DoH header)
 
@@ -18,9 +18,9 @@ Unchanged outer header (12 bytes, big-endian): `Size`, `Magic` (`0x54454E47`), `
 - **seq** monotonic per direction; teamserver rejects `seq <= last_recv`.
 - After first inbound v2 frame, teamserver replies with v2 as well.
 
-## Build flag (planned)
+## Build flag
 
-`-DTENGU_AEAD_V2=1` in the Tengu `gcc` line (see `teamserver/pkg/common/builder/tengu.go`) to switch `encrypted_c2_post` to AEAD seal/open.
+Set listener/agent option **`TenguAeadV2`** to `true` when building via teamserver (`tengu.go` adds `-DTENGU_AEAD_V2=1`). Verify C crypto: `scripts/verify-tengu-aead.sh`.
 
 ## Test vector
 

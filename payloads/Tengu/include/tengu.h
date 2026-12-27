@@ -113,6 +113,15 @@ extern int     g_chacha_ready;   // 1 after INIT succeeds
 // Encrypt/decrypt buf in-place: RFC 8439 ChaCha20, key=32B, nonce=12B.
 void chacha20_xcrypt(const uint8_t key[32], const uint8_t nonce[12],
                      uint32_t counter, uint8_t* buf, size_t len);
+
+// AEAD v2 (ChaCha20-Poly1305) — see docs/AEAD-v2-wire.md
+extern uint64_t g_tengu_send_seq;
+extern uint64_t g_tengu_recv_seq;
+extern int      g_tengu_use_aead;
+int tengu_aead_v2_seal(uint64_t seq, const uint8_t* plain, size_t plain_len,
+                       uint8_t** out, size_t* out_len);
+int tengu_aead_v2_open(const uint8_t* frame, size_t frame_len,
+                       uint8_t** plain, size_t* plain_len);
 // Fill out with len random bytes from /dev/urandom.
 void tengu_getrandom(uint8_t* out, size_t len);
 

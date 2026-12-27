@@ -314,12 +314,21 @@ func (b *TenguBuilder) Build() bool {
 		return false
 	}
 
+	extraCflags := ""
+	if val, ok := b.config.Config["TenguAeadV2"].(string); ok {
+		switch strings.ToLower(strings.TrimSpace(val)) {
+		case "1", "true", "yes", "on":
+			extraCflags = " -DTENGU_AEAD_V2=1"
+		}
+	}
+
 	compileCmd := fmt.Sprintf(
-		"gcc -Os -s -fPIE -pie %s -I%s/include -include %s '-DCONFIG_BYTES=%s' -o %s -lcurl -lpthread -ldl",
+		"gcc -Os -s -fPIE -pie %s -I%s/include -include %s '-DCONFIG_BYTES=%s' %s -o %s -lcurl -lpthread -ldl",
 		strings.Join(srcFiles, " "),
 		b.sourcePath,
 		obfHeaderPath,
 		array,
+		extraCflags,
 		b.outputPath,
 	)
 

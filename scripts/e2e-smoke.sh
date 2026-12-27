@@ -17,4 +17,7 @@ go test ./pkg/handlers/ -run TestDemonHTTPGetJob -count=1 -v
 echo "[*] operator auth package"
 go test ./pkg/auth/ -count=1
 
+echo "[*] Tengu AEAD v2 golden vector (C / Monocypher)"
+"${ROOT}/scripts/verify-tengu-aead.sh"
+
 echo "[OK] e2e-smoke passed"
