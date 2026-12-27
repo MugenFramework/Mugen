@@ -714,6 +714,9 @@ func (t *Teamserver) handleRequest(id string) {
 
 		client.Authenticated = true
 		client.ClientID = id
+		if v, ok := pk.Body.Info["ClientVersion"].(string); ok {
+			client.ClientVersion = v
+		}
 
 		err := t.SendEvent(id, events.Authenticated(true))
 		if err != nil {
@@ -788,6 +791,16 @@ func (t *Teamserver) ClientAuthenticate(pk packager.Package) bool {
 		if pk.Body.SubEvent == packager.Type.InitConnection.OAuthRequest {
 			if t.Profile != nil {
 				if t.Profile.Config.Operators != nil {
+					minVer := ""
+					if t.Profile.Config.Server != nil {
+						minVer = t.Profile.Config.Server.MinClientVersion
+					}
+					clientVer, _ := pk.Body.Info["ClientVersion"].(string)
+					if !utils.VersionAtLeast(clientVer, minVer) {
+						logger.Debug("Operator client version rejected (client=" + clientVer + " min=" + minVer + ")")
+						return false
+					}
+
 					clientHash, _ := pk.Body.Info["Password"].(string)
 					var userFound bool
 

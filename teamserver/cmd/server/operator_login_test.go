@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"Mugen/pkg/auth"
+	"Mugen/pkg/common"
 	"Mugen/pkg/db"
 	"Mugen/pkg/packager"
 	"Mugen/pkg/profile"
@@ -37,8 +38,9 @@ func operatorLoginJSON(username, passwordHashHex string) []byte {
 		Body: packager.Body{
 			SubEvent: packager.Type.InitConnection.OAuthRequest,
 			Info: map[string]any{
-				"User":     username,
-				"Password": passwordHashHex,
+				"User":           username,
+				"Password":       passwordHashHex,
+				"ClientVersion":  common.ClientProtocolVersion,
 			},
 		},
 	}
@@ -67,7 +69,11 @@ func TestClientAuthenticate_passwordKDF(t *testing.T) {
 		Head: packager.Head{Event: packager.Type.InitConnection.Type, User: "alice"},
 		Body: packager.Body{
 			SubEvent: packager.Type.InitConnection.OAuthRequest,
-			Info:     map[string]any{"Password": hash, "User": "alice"},
+			Info: map[string]any{
+				"Password":      hash,
+				"User":          "alice",
+				"ClientVersion": common.ClientProtocolVersion,
+			},
 		},
 	}
 	if !ts.ClientAuthenticate(pk) {
@@ -82,7 +88,11 @@ func TestClientAuthenticate_legacyPassword(t *testing.T) {
 		Head: packager.Head{Event: packager.Type.InitConnection.Type, User: "alice"},
 		Body: packager.Body{
 			SubEvent: packager.Type.InitConnection.OAuthRequest,
-			Info:     map[string]any{"Password": hash, "User": "alice"},
+			Info: map[string]any{
+				"Password":      hash,
+				"User":          "alice",
+				"ClientVersion": common.ClientProtocolVersion,
+			},
 		},
 	}
 	if !ts.ClientAuthenticate(pk) {

@@ -34,6 +34,8 @@ type ServerProfile struct {
 	Host  string       `yaotl:"Host"`
 	Port  int          `yaotl:"Port"`
 	Build *BuildConfig `yaotl:"Build,block"`
+	// MinClientVersion rejects operator logins below this (major.minor.patch), e.g. "0.3.0".
+	MinClientVersion string `yaotl:"MinClientVersion,optional"`
 	// TODO: add WebSocket server config
 	// Path for Mugen connection
 	// TLS or not

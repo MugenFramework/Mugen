@@ -11,8 +11,8 @@ import (
 )
 
 var (
-	VersionNumber = "0.2"
-	VersionName   = "My Dress-Up Darling"
+	VersionNumber = "0.3.0"
+	VersionName   = "The Girl Downstairs"
 	DatabasePath  = "data/teamserver.db"
 
 	MugenCli = &cobra.Command{

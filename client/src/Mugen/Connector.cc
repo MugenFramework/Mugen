@@ -1,5 +1,6 @@
 #include <Mugen/Connector.hpp>
 #include <Mugen/Mugen.hpp>
+#include <Mugen/Version.hpp>
 #include <UserInterface/Widgets/TeamserverTabSession.h>
 #include <UserInterface/SmallWidgets/EventViewer.hpp>
 #include <QCryptographicHash>
@@ -154,8 +155,9 @@ void Connector::SendLogin()
     Head.Time               = CurrentTime().toStdString();
 
     Body.SubEvent           = Util::Packager::InitConnection::Login;
-    Body.Info[ "User" ]     = this->Teamserver->User.toStdString();
-    Body.Info[ "Password" ] = QCryptographicHash::hash( this->Teamserver->Password.toLocal8Bit(), QCryptographicHash::Sha3_256 ).toHex().toStdString();
+    Body.Info[ "User" ]          = this->Teamserver->User.toStdString();
+    Body.Info[ "Password" ]      = QCryptographicHash::hash( this->Teamserver->Password.toLocal8Bit(), QCryptographicHash::Sha3_256 ).toHex().toStdString();
+    Body.Info[ "ClientVersion" ] = MUGEN_CLIENT_VERSION;
 
     Package.Head = Head;
     Package.Body = Body;

@@ -16,6 +16,7 @@ Branch line: `develop/v0.3/the-girl-downstairs`.
 
 ## Operator client
 
+- Mugen Qt client **0.3.0** sends `ClientVersion` on WebSocket login. Profiles may set `Teamserver { MinClientVersion = "0.3.0" }` to reject older or custom clients.
 - Login hash remains SHA3-256 hex. Profiles may use `PasswordKDF` (Argon2id); legacy plaintext `Password` still works.
 - **Reconnect**: logging in again kicks the previous WebSocket session for the same username (no duplicate “already connected” reject).
 
