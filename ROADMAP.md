@@ -68,7 +68,7 @@ This document tracks planned features, improvements, and long-term goals for the
 
 ### Tengu (Linux agent)
 
-The implant stays small: C2, filesystem, exec, pivot. New Linux tricks are ELF BOFs in **MugenFramework/Modules** (`TenguSA`), same layout as Demon's `SituationalAwareness`: Python command + `ObjectFiles/*.o`. Operators type `nsdetect`, not `bof nsdetect.x64.o`. Do not add persist / privesc / escape variants to `tengu.h`. Do not clone `whoami` / `ps` / `harvest` as BOFs.
+The implant stays focused: C2, filesystem, exec, pivot, plus **core** commands in [`core-operator-commands.md`](docs/architecture/core-operator-commands.md). Extended Linux SA lives in **Modules** under `tengu/` (migrating from legacy `TenguSA/` layout): Python + `ObjectFiles/*.o`. Operators type `nsdetect`, not `bof nsdetect.x64.o`. Do not add persist / privesc / escape variants to `tengu.h`. Do not duplicate core `whoami` / `ps` as BOFs when the implant already provides them.
 
 **TenguSA (Modules)**
 
@@ -111,7 +111,7 @@ The implant stays small: C2, filesystem, exec, pivot. New Linux tricks are ELF B
 
 ### Python API / Modules
 
-- [x] **TenguSA** - Linux situational awareness in `MugenFramework/Modules` (Python + ELF BOFs), same pattern as Demon's SituationalAwareness. Further Linux tools land there, not as a second Python collection.
+- [x] **Linux SA modules** (legacy path `TenguSA/`) - Python + ELF BOFs; target layout `Modules/tengu/…` per core-operator-commands doc
 - [x] **`mugen.AgentInfo(agent_id)`** - expose full session metadata to scripts
 - [x] **`mugen.OnTaskComplete(agent_id, callback)`** - callback triggered when a task completes
 - [x] **`mugen.AddContextMenu(label, handler)`** - add right-click entries from a script
@@ -243,6 +243,9 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 
 - [x] **Capability model** (first brick) - wire tokens + teamserver derivation; see [`agent-capabilities.md`](docs/architecture/agent-capabilities.md)
 - [x] **Client gating** (first brick) - session table/graph context menus driven by capabilities (legacy magic fallback)
+- [x] **Core operator commands v1** (first slice) - shared vocabulary doc; lean Demon built-in `whoami`; Tengu session-sync `whoami` unchanged; SA extended `whoami-all` in Modules
+- [x] **Client help UX** (first slice) - Demon `help` sections Core / Platform / Modules; Tengu help labels + core line; `MUGEN_MODULES` tree auto-load
+- [ ] **Modules repo partition** - `demon/` + `tengu/` symlinks landed in Modules repo; migrate remaining top-level packs incrementally
 - [ ] **Protocol version field** - sent on new session; compatibility checks still TODO
 - [ ] **External agent SDK (MVP)** - documented wire format + reference skeleton (Talon/Karasu as examples)
 - [ ] **Demon protocol document** - stable framing for maintainers; not a full reimplementation in v0.3

@@ -1628,6 +1628,47 @@ VOID CommandToken( PPARSER Parser )
             break;
         }
 
+        case DEMON_COMMAND_TOKEN_WHOAMI: PUTS( "Token::Whoami" )
+        {
+            BUFFER User  = { 0 };
+            HANDLE Token = { 0 };
+            DWORD  TokenType = 0;
+            DWORD  Integrity = 0;
+            DWORD  ImpLevel  = 0;
+            DWORD  Elevated  = 0;
+
+            if ( ( Token = TokenCurrentHandle() ) ) {
+                Elevated = TokenElevated( Token ) ? 1 : 0;
+
+                if ( GetTokenInfo( Token, &TokenType, &Integrity, &ImpLevel, &User ) ) {
+                    PackageAddInt32( Package, Elevated );
+                    PackageAddInt32( Package, ( INT ) Integrity );
+                    PackageAddInt32( Package, ( INT ) TokenType );
+                    PackageAddInt32( Package, ( INT ) ImpLevel );
+                    PackageAddBytes( Package, User.Buffer, User.Length );
+                } else {
+                    PackageAddInt32( Package, Elevated );
+                    PackageAddInt32( Package, 0 );
+                    PackageAddInt32( Package, 0 );
+                    PackageAddInt32( Package, -1 );
+                    PackageAddBytes( Package, NULL, 0 );
+                }
+
+                if ( User.Buffer ) {
+                    MemZero( User.Buffer, User.Length );
+                    MmHeapFree( User.Buffer );
+                    User.Buffer = NULL;
+                }
+
+                SysNtClose( Token );
+                Token = NULL;
+            } else {
+                PACKAGE_ERROR_WIN32
+            }
+
+            break;
+        }
+
         case DEMON_COMMAND_TOKEN_GET_UID: PUTS( "Token::GetUID" )
         {
             BUFFER User  = { 0 };

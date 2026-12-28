@@ -32,6 +32,11 @@ std::vector<DemonCommands::Command_t> DemonCommands::DemonCommandList = {
             NO_SUBCOMMANDS
         },
         {
+            .CommandString  = "whoami",
+            .Description    = "current token user, elevation, and integrity (core)",
+            NO_SUBCOMMANDS
+        },
+        {
             .CommandString  = "job",
             .Description    = "job manager",
             .Module         = true,

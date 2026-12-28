@@ -1222,6 +1222,15 @@ func (a *Agent) TaskPrepare(Command int, Info any, Message *map[string]string, C
 
 				break
 
+			case "whoami":
+				SubCommand = DEMON_COMMAND_TOKEN_WHOAMI
+
+				job.Data = []interface{}{
+					SubCommand,
+				}
+
+				break
+
 			case "revert":
 				SubCommand = 0x7
 
@@ -4556,6 +4565,60 @@ func (a *Agent) TaskDispatch(RequestID uint32, CommandID uint32, Parser *parser.
 					a.RequestCompleted(RequestID)
 				} else {
 					logger.Debug(fmt.Sprintf("Agent: %x, Command: COMMAND_TOKEN - DEMON_COMMAND_TOKEN_GET_UID, Invalid packet", AgentID))
+				}
+
+				break
+
+			case DEMON_COMMAND_TOKEN_WHOAMI:
+
+				if Parser.CanIRead([]parser.ReadType{parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadInt32, parser.ReadBytes}) {
+
+					var (
+						Elevated   = Parser.ParseInt32()
+						Integrity  = Parser.ParseInt32()
+						TokenType  = Parser.ParseInt32()
+						ImpLevel   = Parser.ParseInt32()
+						User       = Parser.ParseUTF16String()
+						elevStr    = "no"
+						integrity  = "Unknown"
+						typeStr    = "Unknown"
+					)
+
+					if Elevated != 0 {
+						elevStr = "yes (admin cap)"
+					}
+
+					if Integrity > 0 {
+						if Integrity <= SECURITY_MANDATORY_LOW_RID {
+							integrity = "Low"
+						} else if Integrity >= SECURITY_MANDATORY_MEDIUM_RID && Integrity < SECURITY_MANDATORY_HIGH_RID {
+							integrity = "Medium"
+						} else if Integrity >= SECURITY_MANDATORY_HIGH_RID && Integrity < SECURITY_MANDATORY_SYSTEM_RID {
+							integrity = "High"
+						} else if Integrity >= SECURITY_MANDATORY_SYSTEM_RID {
+							integrity = "System"
+						}
+					}
+
+					switch TokenType {
+					case 1:
+						typeStr = "Primary"
+					case 2:
+						typeStr = "Impersonation"
+					}
+
+					logger.Debug(fmt.Sprintf("Agent: %x, Command: COMMAND_TOKEN - DEMON_COMMAND_TOKEN_WHOAMI, User: %v", AgentID, User))
+
+					Output["Type"] = typeGood
+					msg := fmt.Sprintf("USER: %s\r\nElevated: %s\r\nIntegrity: %s (0x%x)\r\nToken type: %s", User, elevStr, integrity, Integrity, typeStr)
+					if TokenType == 2 && ImpLevel >= 0 {
+						msg += fmt.Sprintf("\r\nImpersonation level: %d", ImpLevel)
+					}
+					msg += "\r\n(Extended: whoami-all from demon/situational-awareness module)"
+					Output["Message"] = msg
+					a.RequestCompleted(RequestID)
+				} else {
+					logger.Debug(fmt.Sprintf("Agent: %x, Command: COMMAND_TOKEN - DEMON_COMMAND_TOKEN_WHOAMI, Invalid packet", AgentID))
 				}
 
 				break

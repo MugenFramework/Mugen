@@ -3,6 +3,7 @@
 #include <Mugen/Tengu/TenguCmdDispatch.h>
 #include <UserInterface/Widgets/DemonInteracted.h>
 #include <Util/ColorText.h>
+#include <Util/CoreOperatorCommands.hpp>
 #include <Mugen/Packager.hpp>
 
 #include <filesystem>
@@ -109,8 +110,13 @@ auto TenguCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
 
         TenguConsole->Console->append( "" );
         TenguConsole->Console->append( Prompt );
-        TenguConsole->Console->append( "Tengu Commands" );
-        TenguConsole->Console->append( "==============" );
+        TenguConsole->Console->append( "Tengu Commands (core + platform + loaded modules)" );
+        TenguConsole->Console->append( "=================================================" );
+        TenguConsole->Console->append( "" );
+        TenguConsole->Console->append( "Core (shared with Demon): " + CoreOperatorCommands::sharedCommandNames().join( ", " ) );
+        TenguConsole->Console->append( "" );
+        TenguConsole->Console->append( "Platform (Tengu)" );
+        TenguConsole->Console->append( "----------------" );
         TenguConsole->Console->append( "" );
         TenguConsole->Console->append( row( "Command", "Type", "Description" ) );
         TenguConsole->Console->append( row( "-------", "-------", "-----------" ) );
@@ -164,8 +170,8 @@ auto TenguCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
             if ( ! hasPython )
             {
                 TenguConsole->Console->append( "" );
-                TenguConsole->Console->append( "Python Commands" );
-                TenguConsole->Console->append( "===============" );
+                TenguConsole->Console->append( "Modules (Python)" );
+                TenguConsole->Console->append( "================" );
                 TenguConsole->Console->append( "" );
                 TenguConsole->Console->append( row( "Command", "Type", "Description" ) );
                 TenguConsole->Console->append( row( "-------", "-------", "-----------" ) );
