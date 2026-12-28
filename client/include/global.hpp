@@ -247,6 +247,10 @@ namespace MugenNamespace
             QString Name;
             QString Alias;
             u64     MagicValue;
+            QString AgentKind;
+            QString CapabilitiesWire;
+            QStringList Capabilities;
+            QString ProtocolVersion;
             QString External;
             QString Internal;
             QString Listener;

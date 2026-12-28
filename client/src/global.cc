@@ -60,6 +60,9 @@ void Util::SessionItem::Export()
         SessionData.insert( "Notes",            QJsonValue::fromVariant( Notes ) );
         SessionData.insert( "Color",            QJsonValue::fromVariant( Color ) );
         SessionData.insert( "MagicValue",       QJsonValue::fromVariant( (int) MagicValue ) );
+        SessionData.insert( "AgentKind",        QJsonValue::fromVariant( AgentKind ) );
+        SessionData.insert( "Capabilities",     QJsonValue::fromVariant( CapabilitiesWire ) );
+        SessionData.insert( "ProtocolVersion",  QJsonValue::fromVariant( ProtocolVersion ) );
         SessionData.insert( "ExternalIP",       QJsonValue::fromVariant( External ) );
         SessionData.insert( "InternalIP",       QJsonValue::fromVariant( Internal ) );
         SessionData.insert( "Listener",         QJsonValue::fromVariant( Listener ) );

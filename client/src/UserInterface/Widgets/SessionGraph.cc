@@ -11,6 +11,7 @@
 #include <Mugen/Tengu/TenguCmdDispatch.h>
 
 #include <Util/ColorText.h>
+#include <Util/AgentCapabilities.hpp>
 
 #include <Mugen/Packager.hpp>
 #include <Mugen/Connector.hpp>
@@ -587,15 +588,19 @@ void Node::contextMenuEvent( QGraphicsSceneContextMenuEvent* event )
     SessionMenu.addAction( "Interact" );
     SessionMenu.addAction( separator );
 
-    if ( Agent.MagicValue == DemonMagicValue )
     {
-        SessionMenu.addAction( SessionExplorer.menuAction() );
-        SessionMenu.addAction( separator2 );
-    }
-    else if ( Agent.MagicValue == TenguMagicValue )
-    {
-        SessionMenu.addAction( TenguExplorer.menuAction() );
-        SessionMenu.addAction( separator2 );
+        const bool explorer =
+            Util::SessionHasCapability( Agent, Util::AgentCap::ProcessList )
+            || Util::SessionHasCapability( Agent, Util::AgentCap::FileBrowser );
+
+        if ( explorer )
+        {
+            if ( Util::SessionDisplayKind( Agent ).compare( QStringLiteral( "tengu" ), Qt::CaseInsensitive ) == 0 )
+                SessionMenu.addAction( TenguExplorer.menuAction() );
+            else
+                SessionMenu.addAction( SessionExplorer.menuAction() );
+            SessionMenu.addAction( separator2 );
+        }
     }
 
     SessionMenu.addAction( "Export" );
@@ -610,7 +615,7 @@ void Node::contextMenuEvent( QGraphicsSceneContextMenuEvent* event )
     SessionMenu.addAction( separator4 );
     SessionMenu.addAction( "Remove" );
 
-    if ( Agent.MagicValue == DemonMagicValue )
+    if ( Util::SessionHasCapability( Agent, Util::AgentCap::ExitThreadProcess ) )
     {
         auto ExitMenu = QMenu( "Exit" );
 
@@ -620,7 +625,7 @@ void Node::contextMenuEvent( QGraphicsSceneContextMenuEvent* event )
 
         SessionMenu.addAction( ExitMenu.menuAction() );
     }
-    else
+    else if ( Util::SessionHasCapability( Agent, Util::AgentCap::Console ) )
     {
         SessionMenu.addAction( "Exit" );
     }

@@ -241,9 +241,9 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 
 **Multi-agent contract** - UI and teamserver must not assume every agent has BOF, SOCKS, or file browser.
 
-- [ ] **Capability model** - formalize what each agent registers (commands, OS, optional features)
-- [ ] **Client gating** - menus/actions driven by capabilities, not agent name
-- [ ] **Protocol version field** - agent <-> teamserver compatibility checks
+- [x] **Capability model** (first brick) - wire tokens + teamserver derivation; see [`agent-capabilities.md`](docs/architecture/agent-capabilities.md)
+- [x] **Client gating** (first brick) - session table/graph context menus driven by capabilities (legacy magic fallback)
+- [ ] **Protocol version field** - sent on new session; compatibility checks still TODO
 - [ ] **External agent SDK (MVP)** - documented wire format + reference skeleton (Talon/Karasu as examples)
 - [ ] **Demon protocol document** - stable framing for maintainers; not a full reimplementation in v0.3
 
