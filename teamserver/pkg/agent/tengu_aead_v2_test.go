@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"Mugen/pkg/common/parser"
+
+	"golang.org/x/crypto/chacha20"
 )
 
 func testTenguAgent(key []byte) *Agent {
@@ -82,6 +84,32 @@ func TestTenguDecryptInbound_replayRejected(t *testing.T) {
 	}
 	if _, ok := TenguDecryptInbound(a, parser.NewParser(frame)); ok {
 		t.Fatal("replay should fail")
+	}
+}
+
+func TestTenguDecryptInbound_legacyWhenNonceStartsWithVersionByte(t *testing.T) {
+	key := bytes.Repeat([]byte{0x99}, 32)
+	plain := []byte{0, 0, 0, 1, 0, 0, 0, 9}
+	nonce := make([]byte, 12)
+	nonce[0] = TenguFrameAEADv2
+	stream, err := chacha20.NewUnauthenticatedCipher(key, nonce)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ct := make([]byte, len(plain))
+	stream.XORKeyStream(ct, plain)
+	legacy := append(nonce, ct...)
+
+	a := testTenguAgent(key)
+	out, ok := TenguDecryptInbound(a, parser.NewParser(legacy))
+	if !ok {
+		t.Fatal("legacy decrypt when nonce[0]==0x02")
+	}
+	if !bytes.HasPrefix(out.Buffer(), plain) {
+		t.Fatalf("got %x", out.Buffer())
+	}
+	if a.TenguUsesAEAD {
+		t.Fatal("should stay on legacy stream")
 	}
 }
 
