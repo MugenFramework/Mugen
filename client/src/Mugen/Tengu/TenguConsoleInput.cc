@@ -110,56 +110,25 @@ auto TenguCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
 
         TenguConsole->Console->append( "" );
         TenguConsole->Console->append( Prompt );
-        TenguConsole->Console->append( "Tengu Commands (core + platform + loaded modules)" );
-        TenguConsole->Console->append( "=================================================" );
-        TenguConsole->Console->append( "" );
-        TenguConsole->Console->append( "Core (shared with Demon): " + CoreOperatorCommands::sharedCommandNames().join( ", " ) );
-        TenguConsole->Console->append( "" );
-        TenguConsole->Console->append( "Platform (Tengu)" );
-        TenguConsole->Console->append( "----------------" );
-        TenguConsole->Console->append( "" );
-        TenguConsole->Console->append( row( "Command", "Type", "Description" ) );
-        TenguConsole->Console->append( row( "-------", "-------", "-----------" ) );
-        TenguConsole->Console->append( row( "arp",            "Command", "show ARP table" ) );
-        TenguConsole->Console->append( row( "cat",            "Command", "display content of a file" ) );
-        TenguConsole->Console->append( row( "cd",             "Command", "change working directory" ) );
-        TenguConsole->Console->append( row( "chmod",          "Command", "change file permissions" ) );
-        TenguConsole->Console->append( row( "cp",             "Command", "copy file" ) );
-        TenguConsole->Console->append( row( "download",       "Command", "download file from target" ) );
-        TenguConsole->Console->append( row( "env",            "Command", "list environment variables" ) );
-        TenguConsole->Console->append( row( "exit",           "Command", "terminate the agent" ) );
-        TenguConsole->Console->append( row( "help",           "Command", "show this help message" ) );
-        TenguConsole->Console->append( row( "id",             "Command", "show current user identity" ) );
-        TenguConsole->Console->append( row( "ifconfig",       "Command", "show network interfaces" ) );
-        TenguConsole->Console->append( row( "info",           "Command", "show session info (local, no task)" ) );
-        TenguConsole->Console->append( row( "bof",            "Command", "ELF BOF in a child process (alias: inline-execute)" ) );
-        TenguConsole->Console->append( row( "inline-execute", "Command", "ELF BOF in a child process (alias: bof)" ) );
-        TenguConsole->Console->append( row( "kill",           "Command", "kill process by PID" ) );
-        TenguConsole->Console->append( row( "ls",             "Command", "list directory contents" ) );
-        TenguConsole->Console->append( row( "mkdir",          "Command", "create directory (recursive)" ) );
-        TenguConsole->Console->append( row( "netstat",        "Command", "show TCP/TCP6 connections" ) );
-        TenguConsole->Console->append( row( "portscan",       "Command", "TCP connect scan (background fork; beacon continues)" ) );
-        TenguConsole->Console->append( row( "pty",            "Command", "interactive PTY (start [cmd] | send <input> | stop)" ) );
-        TenguConsole->Console->append( row( "persist",        "Command", "persistence (cron|systemd|bash) <path>" ) );
-        TenguConsole->Console->append( row( "privesc",         "Command", "privilege escalation recon: writable PATH, sudo -l, SUID/SGID, capabilities" ) );
-        TenguConsole->Console->append( row( "procdump",       "Command", "scan process memory for credentials (pid or all)" ) );
-        TenguConsole->Console->append( row( "ps",             "Command", "list running processes" ) );
-        TenguConsole->Console->append( row( "pwd",            "Command", "print working directory" ) );
-        TenguConsole->Console->append( row( "rm",             "Command", "remove file or directory" ) );
-        TenguConsole->Console->append( row( "route",          "Command", "show routing table" ) );
-        TenguConsole->Console->append( row( "screenshot",     "Command", "capture screen (scrot/grim)" ) );
-        TenguConsole->Console->append( row( "shell",          "Command", "execute a command on a PTY (isatty, stderr, 120s cap)" ) );
-        TenguConsole->Console->append( row( "harvest",         "Command", "collect credentials: SSH keys, history, cloud tokens, etc." ) );
-        TenguConsole->Console->append( row( "keylog",          "Command", "capture keystrokes for N seconds (default 30)" ) );
-        TenguConsole->Console->append( row( "memfd",           "Command", "execute ELF in-memory via memfd_create (no disk write)" ) );
-        TenguConsole->Console->append( row( "rportfwd",        "Module",  "reverse port forward (add/rm/list)" ) );
-        TenguConsole->Console->append( row( "pivot tcp",      "Module",  "TCP pivot server: listen <port> | disconnect <id>" ) );
-        TenguConsole->Console->append( row( "whoami",         "Command", "identity, groups, caps, session info" ) );
-        TenguConsole->Console->append( row( "ssh-jump",       "Command", "lateral: upload payload + ssh start (alias: jump ssh); -p resource, -i key, -a agent" ) );
-        TenguConsole->Console->append( row( "sleep",          "Command", "set sleep delay and jitter" ) );
-        TenguConsole->Console->append( row( "upload",         "Command", "upload file to target" ) );
-        TenguConsole->Console->append( row( "socks5",         "Module",  "SOCKS5 proxy (start/stop)" ) );
-        TenguConsole->Console->append( row( "task",           "Module",  "task manager (list/clear)" ) );
+        auto appendRows = [&]( const QString& title, const QVector<CoreOperatorCommands::HelpRow>& rows ) {
+            if ( rows.isEmpty() )
+                return;
+            TenguConsole->Console->append( "" );
+            TenguConsole->Console->append( title );
+            TenguConsole->Console->append( QString( title.length(), QLatin1Char( '-' ) ) );
+            TenguConsole->Console->append( row( "Command", "Type", "Description" ) );
+            TenguConsole->Console->append( row( "-------", "-------", "-----------" ) );
+            for ( const auto& r : rows )
+                TenguConsole->Console->append( row( r.name, r.kind, r.description ) );
+        };
+
+        TenguConsole->Console->append( "Tengu help (core + networking + platform + modules)" );
+        TenguConsole->Console->append( "Shared with Demon: " + CoreOperatorCommands::sharedCoreSummaryNames().join( ", " ) );
+        TenguConsole->Console->append( "Demon-only core today: checkin, dir/remove/mv, proc, job" );
+
+        appendRows( "Core (operator baseline)", CoreOperatorCommands::tenguHelpCore() );
+        appendRows( "Networking (capability)", CoreOperatorCommands::tenguHelpNetworking() );
+        appendRows( "Platform (Linux implant)", CoreOperatorCommands::tenguHelpPlatform() );
 
         // Python-registered Tengu commands
         auto hasPython = false;

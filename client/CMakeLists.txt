@@ -169,6 +169,7 @@ set(
         src/Util/Base.cpp
         src/Util/operator_kex.cpp
         src/Util/AgentCapabilities.cc
+        src/Util/CoreOperatorCommands.cc
         src/Util/operator_ws_aead.c
         ${CMAKE_SOURCE_DIR}/../payloads/Demon/src/crypt/monocypher.c
 )

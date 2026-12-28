@@ -1,74 +1,68 @@
-# Core operator commands (v1, design)
+# Core operator commands (v1)
 
-Operator-facing vocabulary shared across Demon and Tengu. **Implementations differ by OS**; names and `help` should align where there is real overlap. Everything outside this list belongs in **MugenFramework/Modules**, not in the implant as open-ended growth.
+Operators should learn one **baseline** vocabulary, then agent-specific **platform** tools, then **Modules** for depth. Implants stay small; SA/AD/lateral richness lives in `MugenFramework/Modules` (`demon/`, `tengu/`).
 
-Related: [agent-capabilities.md](agent-capabilities.md).
+Source of truth for client help bucketing: `client/src/Util/CoreOperatorCommands.cc`.
 
-## Goals
+## Layers
 
-- Same cheat sheet for the **overlap** (sleep, check-in, exec, files, processes, identity).
-- **Slightly fatter core** on both agents: identity and SA basics are first-class, not “missing until you load a script”.
-- **Modules** for depth (whoami `/all`-style richness on Windows, AD, lateral movement, Linux-only tricks).
-- Capabilities and client gating decide **UI**, not agent magic strings.
+| Layer | Role |
+|-------|------|
+| **Core** | Session control, exec, identity, files, processes, tasks. Same *ideas* on Demon and Tengu; names differ where OS differs (`dir` vs `ls`). |
+| **Networking** | Pivot, SOCKS, port forward when `networking` capability is present. |
+| **Platform** | OS-specific (Windows token/net/CLR/inject; Linux PTY/persist/memfd/ssh-jump). |
+| **Modules** | Python + BOF packs under `demon/` and `tengu/` (SA, remote ops, etc.). |
 
-## Core command set (v1 target)
+## Shared core (both agents today)
 
-| Command family | Purpose | Demon (Windows) | Tengu (Linux) |
-|----------------|---------|-----------------|---------------|
-| `sleep` | beacon timing | built-in | built-in |
-| `checkin` | force callback | built-in | built-in |
-| `exit` | end session / thread / process | built-in (+ caps) | built-in |
-| `shell` / exec | run command | `shell`, `powershell`, … | `shell`, `exec`, PTY |
-| `fs` | list, read, write, minimal ops | built-in | built-in |
-| `proc` / `ps` | process list, minimal kill | built-in | built-in |
-| `whoami` | identity for operator + session table | **core v1** (lean); extended via module | built-in (teamserver session sync on euid change) |
-| `job` / `task` | background work | built-in | built-in |
-| `pivot` / networking | when capability `networking` | built-in | built-in (where shipped) |
+Commands that exist on **both** with the same name (or documented alias):
 
-Platform-only commands (`token`, `registry`, `persist` variants, etc.) stay on the relevant agent; they are **not** required on the other.
+`sleep`, `exit`, `shell`, `whoami`, `ps`, `pwd`, `cd`, `cat`, `download`, `upload`, `mkdir`, `cp`, `task`
 
-### Identity (`whoami`)
+### Name aliases (same tier, different spelling)
 
-- **Tengu**: keep native `whoami` (/ `whoami all`) and teamserver coupling for live privilege display.
-- **Demon v1**: add a **lean** built-in `whoami` (user, groups summary, integrity) so operators are not blocked when no module is loaded.
-- **Modules**: optional **extended** SA (e.g. Windows BOF `whoami /all` without `cmd.exe`) under `demon/situational-awareness/`, not a second conflicting top-level name.
+| Idea | Demon | Tengu |
+|------|--------|--------|
+| List dir | `dir` | `ls` |
+| Remove | `remove` | `rm` |
+| Kill PID | `proc kill` | `kill` |
+| Copy/move | `cp`, `mv` | `cp` (no `mv` in core list yet) |
 
-## What stays in Modules
+### Demon-only core (v1)
 
-- Broad situational awareness BOFs (ARP, netstat, WMI, …) on Windows.
-- Linux-only recon (namespace detect, ssh inventory, spray, persist **helpers**, escape vectors) on Tengu.
-- Lateral movement, credentials, kerberos, etc.
+`checkin`, `job`, `proc` (module), `remove`, `mv`, `dir`
 
-One Python entry point per pack; operators type command names, not `bof foo.o`.
+Not on Tengu: operator `checkin` (beacon checks in automatically; forced check-in = future parity).
 
-## Modules repository layout (target)
+## Networking (both, capability-gated)
 
-Split by agent, avoid agent-branded top-level folder names (e.g. retire `TenguSA/` as a public layout).
+| Demon | Tengu |
+|--------|--------|
+| `pivot`, `rportfwd`, `socks` | `pivot tcp`, `rportfwd`, `socks5` |
 
-```text
-MugenFramework/Modules/
-  demon/
-    situational-awareness/    # today: SituationalAwareness/
-    remote-ops/
-    …
-  tengu/
-    situational-awareness/    # today: TenguSA/
-    …
-  shared/
-    Template/                 # module authoring template
-```
+## Platform (do not require on the other OS)
 
-Migration: move trees with compatibility symlinks or a short deprecation window in README; client `RegisterCommand` paths must still resolve `ObjectFiles/` next to each `.py`.
+**Demon (Windows)** — non-exhaustive: `token`, `powershell`, `inline-execute`, `shellcode`, `dll`, `execute-assembly`, `dotnet`, `net`, `config`, `screenshot`, `transfer`, `luid`, `klist`, `purge`, `ptt`, …
 
-Auto-load (client v1): flat `*.py` under `MUGEN_MODULES` or `~/.mugen/modules/`, plus one `*.py` per pack in `demon/<pack>/` and `tengu/<pack>/`. Example: `export MUGEN_MODULES=~/github/Mugen/Modules`.
+**Tengu (Linux)** — in implant today: `pty`, `id`, `env`, `chmod`, `bof` / `inline-execute`, `memfd`, `persist`, `screenshot`, `ssh-jump`, …
 
-## Client / help UX (follow-up)
+## Move to Modules (policy, incremental)
 
-- `help`: section **Core** (shared names) + **Modules** (loaded Python).
-- Autocomplete: core first; module commands when script loaded and `bof` capability present.
+Keep working in implant until a module pack owns them; **do not add new SA features to implant** when a BOF in `tengu/situational-awareness` or `demon/situational-awareness` suffices.
 
-## Out of scope for v1
+| Tengu (candidates) | Demon (candidates) |
+|--------------------|-------------------|
+| `arp`, `netstat`, `route`, `ifconfig` | `net *`, many SA BOFs (`ipconfig`, `netstat`, … in SA pack) |
+| `portscan`, `privesc`, `harvest`, `keylog`, `procdump` | Extended identity: `whoami-all` (SA BOF) vs core `whoami` |
 
-- Identical output format between Demon and Tengu for every command.
-- Moving Tengu session-sync identity logic into a module without a teamserver design pass.
-- Renaming every legacy Havoc module in one shot (incremental moves under `demon/` / `tengu/`).
+## Modules layout
+
+See `MugenFramework/Modules` README: `demon/situational-awareness/`, `tengu/situational-awareness/`.
+
+Client auto-load: `MUGEN_MODULES` or `~/.mugen/modules` (+ `demon/*/*.py`, `tengu/*/*.py`).
+
+## Identity
+
+- **Tengu** `whoami`: built-in, teamserver session sync on euid change.
+- **Demon** `whoami`: built-in lean (user, elevation, integrity).
+- **Demon** `whoami-all`: SA module BOF (full `/all`-style), not core.

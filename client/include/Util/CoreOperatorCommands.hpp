@@ -3,26 +3,27 @@
 
 #include <QString>
 #include <QStringList>
+#include <QVector>
 
 namespace MugenNamespace::Util::CoreOperatorCommands
 {
-    // Shared operator vocabulary (see docs/architecture/core-operator-commands.md).
-    inline QStringList sharedCommandNames()
-    {
-        return {
-            QStringLiteral( "sleep" ),
-            QStringLiteral( "checkin" ),
-            QStringLiteral( "exit" ),
-            QStringLiteral( "shell" ),
-            QStringLiteral( "whoami" ),
-            QStringLiteral( "ps" ),
-        };
-    }
+    enum class AgentConsole { Demon, Tengu };
 
-    inline bool isSharedCoreCommand( const QString& name )
+    struct HelpRow
     {
-        return sharedCommandNames().contains( name, Qt::CaseInsensitive );
-    }
+        QString name;
+        QString kind;
+        QString description;
+    };
+
+    QStringList sharedCoreSummaryNames();
+
+    bool isCoreCommand( AgentConsole agent, const QString& topLevelCommand );
+    bool isNetworkingCommand( AgentConsole agent, const QString& topLevelCommand );
+
+    QVector<HelpRow> tenguHelpCore();
+    QVector<HelpRow> tenguHelpPlatform();
+    QVector<HelpRow> tenguHelpNetworking();
 }
 
 #endif

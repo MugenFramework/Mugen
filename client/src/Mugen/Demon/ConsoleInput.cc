@@ -482,6 +482,7 @@ auto DemonCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
                 };
 
                 std::vector<QString> coreLines;
+                std::vector<QString> networkingLines;
                 std::vector<QString> platformLines;
                 std::vector<QString> moduleLines;
 
@@ -494,7 +495,9 @@ auto DemonCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
                         type = "Command";
 
                     const auto line = formatLine( i.CommandString, type, i.Description );
-                    if ( CoreOperatorCommands::isSharedCoreCommand( i.CommandString ) )
+                    if ( CoreOperatorCommands::isNetworkingCommand( CoreOperatorCommands::AgentConsole::Demon, i.CommandString ) )
+                        networkingLines.push_back( line );
+                    else if ( CoreOperatorCommands::isCoreCommand( CoreOperatorCommands::AgentConsole::Demon, i.CommandString ) )
                         coreLines.push_back( line );
                     else
                         platformLines.push_back( line );
@@ -515,9 +518,6 @@ auto DemonCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
                         continue;
                     if ( ! command.Module.empty() )
                         continue;
-                    if ( CoreOperatorCommands::isSharedCoreCommand( QString( command.Command.c_str() ) ) )
-                        continue;
-
                     moduleLines.push_back( formatLine( QString( command.Command.c_str() ), "Command", QString( command.Help.c_str() ) ) );
                 }
 
@@ -525,6 +525,7 @@ auto DemonCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
                     std::sort( lines.begin(), lines.end(), compareQString );
                 };
                 sortLines( coreLines );
+                sortLines( networkingLines );
                 sortLines( platformLines );
                 sortLines( moduleLines );
 
@@ -542,9 +543,11 @@ auto DemonCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
                 };
 
                 DemonConsole->Console->append( "" );
-                DemonConsole->Console->append( "Demon help (core + platform + loaded modules)" );
-                appendSection( "Core (shared with Tengu)", coreLines );
-                appendSection( "Platform (Demon)", platformLines );
+                DemonConsole->Console->append( "Demon help (core + networking + platform + modules)" );
+                DemonConsole->Console->append( "Shared core names: " + CoreOperatorCommands::sharedCoreSummaryNames().join( ", " ) );
+                appendSection( "Core (operator baseline)", coreLines );
+                appendSection( "Networking (capability)", networkingLines );
+                appendSection( "Platform (Windows)", platformLines );
                 appendSection( "Modules (Python)", moduleLines );
             }
 
