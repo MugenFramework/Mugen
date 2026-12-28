@@ -164,6 +164,8 @@ The implant stays focused: C2, filesystem, exec, pivot, plus **core** commands i
 
 Branch: `develop/v0.3/the-girl-downstairs`
 
+**Living technical article:** [`docs/v0.3/TECHNICAL-ARTICLE.md`](docs/v0.3/TECHNICAL-ARTICLE.md) (expand as v0.3 ships; changelog at bottom).
+
 **North star:** operational trust - inherited architecture is acceptable only if it is **reliable and defensible**. New features and large Havoc rewrites wait behind foundations (external review + project consensus).
 
 **Release tag v0.3.0 when:** no known P0 client crash paths; teamserver auth hardened; **published C2 crypto audit** (findings + plan, not necessarily full AEAD ship); E2E demo script with check-in; Windows lab reproducible; DB/profile migration story documented; Python modules (`MugenFramework/Modules`) still work. Non-blockers ship in v0.3.x.
