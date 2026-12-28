@@ -73,6 +73,7 @@ The implant stays focused: C2, filesystem, exec, pivot, plus **core** commands i
 **TenguSA (Modules)**
 
 - [x] **TenguSA module** - `RegisterTenguCommand` + ELF BOFs. Already ships `sysinfo`, `who`, `lsmod`, `suidscan`, `capsdump`, `nsdetect`, `sshagent`.
+- [x] **Legacy implant SA → TenguSA** - `netstat`, `arp`, `route`, `ifconfig`, `harvest`, `privesc`, `portscan` removed from implant/teamserver built-ins; operators use module commands + BOFs.
 - [x] **`ssh-list`** - inventory of `~/.ssh` (names, perms, `authorized_keys` comments, `known_hosts` hosts). Does not dump private keys (`harvest`) and does not scan agent sockets (`sshagent`).
 - [x] **`cron-list`** - user crontab, `/etc/crontab`, `/etc/cron.d`, systemd user timers. Does not install persist (`persist cron`).
 - [x] **More TenguSA BOFs** as gaps show up (SSH spray, persist helpers, container escapes). Not clones of existing commands.
