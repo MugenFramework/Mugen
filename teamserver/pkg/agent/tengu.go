@@ -471,16 +471,12 @@ func (a *Agent) TenguTeamserverTaskPrepare(Command string, TaskIDStr string, Con
 			Data:        []interface{}{},
 		}
 
-	case "ifconfig":
-		Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to get network interfaces"})
-		job = &Job{
-			Command:     TENGU_IFCONFIG,
-			RequestID:   reqID,
-			TaskID:      TaskIDStr,
-			CommandLine: Command,
-			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
-			Data:        []interface{}{},
-		}
+	case "ifconfig", "netstat", "arp", "route":
+		Console(a.NameID, map[string]string{
+			"Type":    "Error",
+			"Message": "Moved to Modules: load TenguSA (MUGEN_MODULES / tengu/situational-awareness). Rebuild implant or use module BOF commands.",
+		})
+		return nil
 
 	case "chmod":
 		if len(parts) < 3 {
@@ -575,39 +571,6 @@ func (a *Agent) TenguTeamserverTaskPrepare(Command string, TaskIDStr string, Con
 			CommandLine: Command,
 			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
 			Data:        []interface{}{objData, argsBuf},
-		}
-
-	case "netstat":
-		Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to list network connections"})
-		job = &Job{
-			Command:     TENGU_NETSTAT,
-			RequestID:   reqID,
-			TaskID:      TaskIDStr,
-			CommandLine: Command,
-			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
-			Data:        []interface{}{},
-		}
-
-	case "arp":
-		Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to list ARP table"})
-		job = &Job{
-			Command:     TENGU_ARP,
-			RequestID:   reqID,
-			TaskID:      TaskIDStr,
-			CommandLine: Command,
-			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
-			Data:        []interface{}{},
-		}
-
-	case "route":
-		Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to list routing table"})
-		job = &Job{
-			Command:     TENGU_ROUTE,
-			RequestID:   reqID,
-			TaskID:      TaskIDStr,
-			CommandLine: Command,
-			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
-			Data:        []interface{}{},
 		}
 
 	case "persist":

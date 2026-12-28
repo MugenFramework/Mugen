@@ -311,10 +311,6 @@ static void dispatch_job(uint32_t cmd, uint32_t req_id, Parser* p) {
         cmd_env(req_id);
         break;
 
-    case TENGU_IFCONFIG:
-        cmd_ifconfig(req_id);
-        break;
-
     case TENGU_CHMOD: {
         char* s = parser_str(p);
         uint32_t mode = parser_u32le(p);
@@ -385,18 +381,6 @@ static void dispatch_job(uint32_t cmd, uint32_t req_id, Parser* p) {
         free(args);
         break;
     }
-
-    case TENGU_NETSTAT:
-        cmd_netstat(req_id);
-        break;
-
-    case TENGU_ARP:
-        cmd_arp(req_id);
-        break;
-
-    case TENGU_ROUTE:
-        cmd_route(req_id);
-        break;
 
     case TENGU_PERSIST_CRON: {
         char* path     = parser_str(p);

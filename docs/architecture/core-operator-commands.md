@@ -52,7 +52,7 @@ Keep working in implant until a module pack owns them; **do not add new SA featu
 
 | Tengu (candidates) | Demon (candidates) |
 |--------------------|-------------------|
-| `arp`, `netstat`, `route`, `ifconfig` | `net *`, many SA BOFs (`ipconfig`, `netstat`, … in SA pack) |
+| ~~`arp`, `netstat`, `route`, `ifconfig`~~ (moved to **TenguSA** BOFs v0.3.1) | `net *`, many SA BOFs (`whoami-all`, … in SA pack) |
 | `portscan`, `privesc`, `harvest`, `keylog`, `procdump` | Extended identity: `whoami-all` (SA BOF) vs core `whoami` |
 
 ## Modules layout
