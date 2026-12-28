@@ -123,8 +123,6 @@ auto TenguCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
         };
 
         TenguConsole->Console->append( "Tengu help (core + networking + platform + modules)" );
-        TenguConsole->Console->append( "Shared with Demon: " + CoreOperatorCommands::sharedCoreSummaryNames().join( ", " ) );
-        TenguConsole->Console->append( "Demon-only core today: dir/remove/mv, proc, job (shared: checkin)" );
 
         appendRows( "Core (operator baseline)", CoreOperatorCommands::tenguHelpCore() );
         appendRows( "Networking (capability)", CoreOperatorCommands::tenguHelpNetworking() );
