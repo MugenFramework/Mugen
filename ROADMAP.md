@@ -164,7 +164,7 @@ The implant stays focused: C2, filesystem, exec, pivot, plus **core** commands i
 
 Branch: `develop/v0.3/the-girl-downstairs`
 
-**Living technical article:** [`docs/v0.3/TECHNICAL-ARTICLE.md`](docs/v0.3/TECHNICAL-ARTICLE.md) (expand as v0.3 ships; changelog at bottom).
+**Living technical article (site):** [mugenframework.github.io/docs/v0.3/technical-article](https://mugenframework.github.io/docs/v0.3/technical-article) — update there as v0.3 ships; checkbox list stays in this ROADMAP.
 
 **North star:** operational trust - inherited architecture is acceptable only if it is **reliable and defensible**. New features and large Havoc rewrites wait behind foundations (external review + project consensus).
 
