@@ -71,17 +71,19 @@ func TenguDecryptInbound(a *Agent, p *parser.Parser) (*parser.Parser, bool) {
 		return nil, false
 	}
 	raw := p.Buffer()
-	if len(raw) > 0 && raw[0] == TenguFrameAEADv2 {
-		pt, seq, ok := TenguAEADv2Open(a.Encryption.ChaCha20Key, raw)
-		if !ok {
+	// Legacy frames are [nonce:12][ciphertext]; nonce[0] can be 0x02 by chance and is not a version byte.
+	if len(raw) >= tenguAEADv2MinLen && raw[0] == TenguFrameAEADv2 {
+		if pt, seq, ok := TenguAEADv2Open(a.Encryption.ChaCha20Key, raw); ok {
+			if seq <= a.TenguRecvSeq {
+				return nil, false
+			}
+			a.TenguRecvSeq = seq
+			a.TenguUsesAEAD = true
+			return parser.NewParser(pt), true
+		}
+		if a.TenguUsesAEAD {
 			return nil, false
 		}
-		if seq <= a.TenguRecvSeq {
-			return nil, false
-		}
-		a.TenguRecvSeq = seq
-		a.TenguUsesAEAD = true
-		return parser.NewParser(pt), true
 	}
 	return TenguDecrypt(a.Encryption.ChaCha20Key, p)
 }
