@@ -2,8 +2,26 @@
 #include <Mugen/Mugen.hpp>
 #include <QTimer>
 
+#include <cstdlib>
 #include <iostream>
 #include <unistd.h>
+
+namespace {
+
+void mugenForceQtXcbUnlessWaylandWanted()
+{
+    if ( std::getenv( "MUGEN_QT_USE_WAYLAND" ) != nullptr )
+        return;
+    setenv( "QT_QPA_PLATFORM", "xcb", 1 );
+}
+
+// Before main: KDE/Plasma often exports QT_QPA_PLATFORM=wayland without qtwayland5.
+__attribute__( ( constructor( 101 ) ) ) void mugenQtPlatformEarly()
+{
+    mugenForceQtXcbUnlessWaylandWanted();
+}
+
+} // namespace
 
 static void printBanner()
 {
@@ -31,6 +49,8 @@ auto main(
     int    argc,
     char** argv
 ) -> int {
+    mugenForceQtXcbUnlessWaylandWanted();
+
     auto MugenApp = QApplication( argc, argv );
     auto Status   = 0;
 

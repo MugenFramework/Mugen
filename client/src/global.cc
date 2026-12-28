@@ -9,8 +9,8 @@ using namespace std;
 using namespace MugenNamespace;
 using namespace MugenNamespace::MugenSpace;
 
-string MugenNamespace::Version  = "0.2";
-string MugenNamespace::CodeName = "My Dress-Up Darling";
+string MugenNamespace::Version  = "0.3.0";
+string MugenNamespace::CodeName = "The Girl Downstairs";
 
 // Global Variables in the Mugen Namespace
 MugenSpace::Mugen* MugenNamespace::MugenApplication;
