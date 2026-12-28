@@ -17,7 +17,7 @@ Source of truth for client help bucketing: `client/src/Util/CoreOperatorCommands
 
 Commands that exist on **both** with the same name (or documented alias):
 
-`sleep`, `exit`, `shell`, `whoami`, `ps`, `pwd`, `cd`, `cat`, `download`, `upload`, `mkdir`, `cp`, `task`
+`sleep`, `checkin`, `exit`, `shell`, `whoami`, `ps`, `pwd`, `cd`, `cat`, `download`, `upload`, `mkdir`, `cp`, `task`
 
 ### Name aliases (same tier, different spelling)
 
@@ -30,9 +30,9 @@ Commands that exist on **both** with the same name (or documented alias):
 
 ### Demon-only core (v1)
 
-`checkin`, `job`, `proc` (module), `remove`, `mv`, `dir`
+`job`, `proc` (module), `remove`, `mv`, `dir`
 
-Not on Tengu: operator `checkin` (beacon checks in automatically; forced check-in = future parity).
+`checkin` exists on **both** agents: operator-forced metadata refresh (Tengu sends session fields; Demon sends full DemonMetaData).
 
 ## Networking (both, capability-gated)
 

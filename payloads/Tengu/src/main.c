@@ -218,6 +218,10 @@ static void dispatch_job(uint32_t cmd, uint32_t req_id, Parser* p) {
         break;
     }
 
+    case COMMAND_CHECKIN:
+        cmd_checkin(req_id);
+        break;
+
     case COMMAND_EXIT:
         cmd_exit(req_id);
         exit(0);

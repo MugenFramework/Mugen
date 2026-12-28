@@ -124,7 +124,7 @@ auto TenguCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
 
         TenguConsole->Console->append( "Tengu help (core + networking + platform + modules)" );
         TenguConsole->Console->append( "Shared with Demon: " + CoreOperatorCommands::sharedCoreSummaryNames().join( ", " ) );
-        TenguConsole->Console->append( "Demon-only core today: checkin, dir/remove/mv, proc, job" );
+        TenguConsole->Console->append( "Demon-only core today: dir/remove/mv, proc, job (shared: checkin)" );
 
         appendRows( "Core (operator baseline)", CoreOperatorCommands::tenguHelpCore() );
         appendRows( "Networking (capability)", CoreOperatorCommands::tenguHelpNetworking() );
@@ -269,7 +269,7 @@ auto TenguCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
 
     // Validate known built-in commands before sending.
     static const QStringList KnownCmds = {
-        "info", "shell", "sleep", "exit", "pwd", "ls", "cd", "download", "task",
+        "info", "shell", "sleep", "checkin", "exit", "pwd", "ls", "cd", "download", "task",
         "upload", "cat", "mkdir", "rm", "ps", "id", "env",
         "chmod", "cp", "kill", "socks5", "ssh-jump", "jump", "inline-execute", "bof",
         "persist", "screenshot", "whoami", "keylog",

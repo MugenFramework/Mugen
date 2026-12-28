@@ -42,6 +42,7 @@ namespace MugenNamespace::Util::CoreOperatorCommands
     {
         return {
             QStringLiteral( "sleep" ),
+            QStringLiteral( "checkin" ),
             QStringLiteral( "exit" ),
             QStringLiteral( "whoami" ),
             QStringLiteral( "shell" ),
@@ -122,6 +123,7 @@ namespace MugenNamespace::Util::CoreOperatorCommands
     {
         return {
             { QStringLiteral( "sleep" ), QStringLiteral( "Command" ), QStringLiteral( "set sleep delay and jitter" ) },
+            { QStringLiteral( "checkin" ), QStringLiteral( "Command" ), QStringLiteral( "refresh session metadata on teamserver" ) },
             { QStringLiteral( "exit" ), QStringLiteral( "Command" ), QStringLiteral( "terminate the agent" ) },
             { QStringLiteral( "whoami" ), QStringLiteral( "Command" ), QStringLiteral( "identity, groups, caps (session sync)" ) },
             { QStringLiteral( "shell" ), QStringLiteral( "Command" ), QStringLiteral( "run command on PTY (120s cap)" ) },

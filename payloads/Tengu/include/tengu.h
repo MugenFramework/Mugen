@@ -11,6 +11,7 @@
 #define COMMAND_GET_JOB     1u
 #define COMMAND_NOJOB       10u
 #define COMMAND_SLEEP       11u
+#define COMMAND_CHECKIN     100u
 #define COMMAND_OUTPUT      90u
 #define COMMAND_ERROR       91u
 #define COMMAND_EXIT        92u
@@ -179,6 +180,7 @@ void async_job_child_send(int write_fd, int exit_code, const char* text);
 int  async_job_start_parent(uint32_t req_id, pid_t pid, int pipe_read_fd);
 void async_job_reply_busy(uint32_t req_id);
 void cmd_sleep(uint32_t req_id, int delay, int jitter);
+void cmd_checkin(uint32_t req_id);
 void cmd_exit(uint32_t req_id);
 void cmd_pwd(uint32_t req_id);
 void cmd_ls(uint32_t req_id, const char* path);

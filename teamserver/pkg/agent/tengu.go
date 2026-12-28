@@ -238,6 +238,17 @@ func (a *Agent) TenguTeamserverTaskPrepare(Command string, TaskIDStr string, Con
 			return nil
 		}
 
+	case "checkin":
+		Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to send a checkin"})
+		job = &Job{
+			Command:     COMMAND_CHECKIN,
+			RequestID:   reqID,
+			TaskID:      TaskIDStr,
+			CommandLine: Command,
+			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
+			Data:        []interface{}{},
+		}
+
 	case "sleep":
 		if len(parts) < 2 {
 			Console(a.NameID, map[string]string{"Type": "Error", "Message": "Usage: sleep <seconds> [jitter%]"})
@@ -932,8 +943,110 @@ func packBofArgs(args []string) []byte {
 }
 
 // TenguTaskDispatch handles incoming task results from a Tengu agent.
+// parseTenguSessionMeta reads the hostname/username/ip/os/process/pid/sleep/jitter block.
+func parseTenguSessionMeta(p *parser.Parser) (hostname, username, internalIP, osName, process string, pid, sleep, jitter int, ok bool) {
+	if !p.CanIRead([]parser.ReadType{
+		parser.ReadBytes, parser.ReadBytes, parser.ReadBytes,
+		parser.ReadBytes, parser.ReadBytes,
+		parser.ReadInt32, parser.ReadInt32, parser.ReadInt32,
+	}) {
+		return
+	}
+	hostname = string(p.ParseBytes())
+	username = string(p.ParseBytes())
+	internalIP = string(p.ParseBytes())
+	osName = string(p.ParseBytes())
+	process = string(p.ParseBytes())
+	pid = p.ParseInt32()
+	sleep = p.ParseInt32()
+	jitter = p.ParseInt32()
+	ok = true
+	return
+}
+
+func applyTenguSessionFromMeta(a *Agent, hostname, username, internalIP, osName, process string, pid, sleep, jitter int) {
+	if hostname != "" {
+		a.Info.Hostname = hostname
+	}
+	if username != "" {
+		a.Info.Username = username
+	}
+	if internalIP != "" {
+		a.Info.InternalIP = internalIP
+	}
+	if osName != "" {
+		a.Info.OSVersion = osName
+	}
+	if process != "" {
+		a.Info.ProcessName = process
+	}
+	a.Info.ProcessPID = pid
+	a.Info.SleepDelay = sleep
+	a.Info.SleepJitter = jitter
+	a.Info.LastCallIn = time.Now().Format("02-01-2006 15:04:05")
+}
+
+func formatTenguCheckinOutput(a *Agent) string {
+	return fmt.Sprintf(
+		"\n"+
+			"Meta Data:\n"+
+			"  - Agent ID           : %s\n"+
+			"  - Display ID         : %s\n"+
+			"  - Magic Value        : %x\n"+
+			"  - First Call In      : %s\n"+
+			"  - Last  Call In      : %s\n"+
+			"  - Sleep Delay        : %d\n"+
+			"  - Sleep Jitter       : %d%%\n"+
+			"\n"+
+			"Host Info:\n"+
+			"  - Host Name          : %s\n"+
+			"  - User Name          : %s\n"+
+			"  - Internal IP        : %s\n"+
+			"\n"+
+			"Process Info:\n"+
+			"  - Process Name       : %s\n"+
+			"  - Process ID         : %d\n"+
+			"  - Arch               : %s\n"+
+			"\n"+
+			"Operating System:\n"+
+			"  - Version            : %s\n",
+		a.NameID,
+		a.DisplayID,
+		a.Info.MagicValue,
+		a.Info.FirstCallIn,
+		a.Info.LastCallIn,
+		a.Info.SleepDelay,
+		a.Info.SleepJitter,
+		a.Info.Hostname,
+		a.Info.Username,
+		a.Info.InternalIP,
+		a.Info.ProcessName,
+		a.Info.ProcessPID,
+		a.Info.ProcessArch,
+		a.Info.OSVersion,
+	)
+}
+
 func (a *Agent) TenguTaskDispatch(RequestID uint32, CommandID uint32, Parser *parser.Parser, teamserver TeamServer) {
 	switch CommandID {
+
+	case COMMAND_CHECKIN:
+		hostname, username, internalIP, osName, process, pid, sleep, jitter, ok := parseTenguSessionMeta(Parser)
+		a.RequestCompleted(RequestID)
+		msg := map[string]string{
+			"Type":    "Info",
+			"Message": "Received checkin request",
+		}
+		if !ok {
+			msg["Type"] = "Error"
+			msg["Message"] = "Checkin: invalid metadata from agent"
+			teamserver.AgentConsole(a.DisplayID, MUGEN_CONSOLE_MESSAGE, msg)
+			return
+		}
+		applyTenguSessionFromMeta(a, hostname, username, internalIP, osName, process, pid, sleep, jitter)
+		teamserver.AgentUpdate(a)
+		msg["Output"] = formatTenguCheckinOutput(a)
+		teamserver.AgentConsole(a.DisplayID, MUGEN_CONSOLE_MESSAGE, msg)
 
 	case COMMAND_OUTPUT:
 		var output string
