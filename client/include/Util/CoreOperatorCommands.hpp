@@ -16,8 +16,6 @@ namespace MugenNamespace::Util::CoreOperatorCommands
         QString description;
     };
 
-    QStringList sharedCoreSummaryNames();
-
     bool isCoreCommand( AgentConsole agent, const QString& topLevelCommand );
     bool isNetworkingCommand( AgentConsole agent, const QString& topLevelCommand );
 

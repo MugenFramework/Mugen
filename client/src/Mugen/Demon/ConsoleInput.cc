@@ -544,7 +544,6 @@ auto DemonCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
 
                 DemonConsole->Console->append( "" );
                 DemonConsole->Console->append( "Demon help (core + networking + platform + modules)" );
-                DemonConsole->Console->append( "Shared core names: " + CoreOperatorCommands::sharedCoreSummaryNames().join( ", " ) );
                 appendSection( "Core (operator baseline)", coreLines );
                 appendSection( "Networking (capability)", networkingLines );
                 appendSection( "Platform (Windows)", platformLines );

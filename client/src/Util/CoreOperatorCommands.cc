@@ -79,17 +79,6 @@ namespace MugenNamespace::Util::CoreOperatorCommands
         };
     }
 
-    QStringList sharedCoreSummaryNames()
-    {
-        QStringList out;
-        for ( const auto& name : tenguCore() )
-        {
-            if ( demonCore().contains( name, Qt::CaseInsensitive ) )
-                out.append( name );
-        }
-        return out;
-    }
-
     bool isCoreCommand( AgentConsole agent, const QString& topLevelCommand )
     {
         switch ( agent )
