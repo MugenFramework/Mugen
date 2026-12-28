@@ -246,7 +246,7 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 - [x] **Client gating** (first brick) - session table/graph context menus driven by capabilities (legacy magic fallback)
 - [x] **Core operator commands v1** (first slice) - shared vocabulary doc; lean Demon built-in `whoami`; Tengu session-sync `whoami` unchanged; SA extended `whoami-all` in Modules
 - [x] **Client help UX** (first slice) - Demon `help` sections Core / Platform / Modules; Tengu help labels + core line; `MUGEN_MODULES` tree auto-load
-- [ ] **Modules repo partition** - `demon/` + `tengu/` symlinks landed in Modules repo; migrate remaining top-level packs incrementally
+- [x] **Modules repo partition** - all packs under `demon/` and `tengu/`; `shared/template` for authoring (MugenFramework/Modules `main`)
 - [ ] **Protocol version field** - sent on new session; compatibility checks still TODO
 - [ ] **External agent SDK (MVP)** - documented wire format + reference skeleton (Talon/Karasu as examples)
 - [ ] **Demon protocol document** - stable framing for maintainers; not a full reimplementation in v0.3
