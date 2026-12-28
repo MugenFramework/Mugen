@@ -471,16 +471,12 @@ func (a *Agent) TenguTeamserverTaskPrepare(Command string, TaskIDStr string, Con
 			Data:        []interface{}{},
 		}
 
-	case "ifconfig":
-		Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to get network interfaces"})
-		job = &Job{
-			Command:     TENGU_IFCONFIG,
-			RequestID:   reqID,
-			TaskID:      TaskIDStr,
-			CommandLine: Command,
-			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
-			Data:        []interface{}{},
-		}
+	case "ifconfig", "netstat", "arp", "route", "harvest", "privesc", "portscan":
+		Console(a.NameID, map[string]string{
+			"Type":    "Error",
+			"Message": "Moved to Modules: load TenguSA (MUGEN_MODULES / tengu/situational-awareness). Rebuild implant or use module BOF commands.",
+		})
+		return nil
 
 	case "chmod":
 		if len(parts) < 3 {
@@ -575,39 +571,6 @@ func (a *Agent) TenguTeamserverTaskPrepare(Command string, TaskIDStr string, Con
 			CommandLine: Command,
 			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
 			Data:        []interface{}{objData, argsBuf},
-		}
-
-	case "netstat":
-		Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to list network connections"})
-		job = &Job{
-			Command:     TENGU_NETSTAT,
-			RequestID:   reqID,
-			TaskID:      TaskIDStr,
-			CommandLine: Command,
-			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
-			Data:        []interface{}{},
-		}
-
-	case "arp":
-		Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to list ARP table"})
-		job = &Job{
-			Command:     TENGU_ARP,
-			RequestID:   reqID,
-			TaskID:      TaskIDStr,
-			CommandLine: Command,
-			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
-			Data:        []interface{}{},
-		}
-
-	case "route":
-		Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to list routing table"})
-		job = &Job{
-			Command:     TENGU_ROUTE,
-			RequestID:   reqID,
-			TaskID:      TaskIDStr,
-			CommandLine: Command,
-			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
-			Data:        []interface{}{},
 		}
 
 	case "persist":
@@ -718,52 +681,6 @@ func (a *Agent) TenguTeamserverTaskPrepare(Command string, TaskIDStr string, Con
 			CommandLine: Command,
 			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
 			Data:        []interface{}{pid},
-		}
-
-	case "portscan":
-		if len(parts) < 3 {
-			Console(a.NameID, map[string]string{"Type": "Error", "Message": "Usage: portscan <target> <ports> [timeout_ms]"})
-			return nil
-		}
-		target := parts[1]
-		portsArg := parts[2]
-		timeoutMs := 800
-		if len(parts) >= 4 {
-			fmt.Sscanf(parts[3], "%d", &timeoutMs)
-		}
-		Console(a.NameID, map[string]string{
-			"Type":    "Info",
-			"Message": fmt.Sprintf("Tasked Tengu to scan %s ports %s (timeout %dms)", target, portsArg, timeoutMs),
-		})
-		job = &Job{
-			Command:     TENGU_PORTSCAN,
-			RequestID:   reqID,
-			TaskID:      TaskIDStr,
-			CommandLine: Command,
-			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
-			Data:        []interface{}{target, portsArg, timeoutMs},
-		}
-
-	case "harvest":
-		Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to harvest credentials"})
-		job = &Job{
-			Command:     TENGU_HARVEST,
-			RequestID:   reqID,
-			TaskID:      TaskIDStr,
-			CommandLine: Command,
-			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
-			Data:        []interface{}{},
-		}
-
-	case "privesc":
-		Console(a.NameID, map[string]string{"Type": "Info", "Message": "Tasked Tengu to run privilege escalation recon"})
-		job = &Job{
-			Command:     TENGU_PRIVESC,
-			RequestID:   reqID,
-			TaskID:      TaskIDStr,
-			CommandLine: Command,
-			Created:     time.Now().UTC().Format("02/01/2006 15:04:05"),
-			Data:        []interface{}{},
 		}
 
 	case "memfd":

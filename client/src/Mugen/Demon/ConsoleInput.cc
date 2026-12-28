@@ -3,6 +3,7 @@
 #include <Mugen/DemonCmdDispatch.h>
 #include <UserInterface/Widgets/DemonInteracted.h>
 #include <Util/ColorText.h>
+#include <Util/CoreOperatorCommands.hpp>
 #include <Mugen/Packager.hpp>
 
 #include <sstream>
@@ -472,73 +473,82 @@ auto DemonCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
             }
             else
             {
-                int TotalSize = 25;
+                const int TotalSize = 25;
 
-                std::vector<QString> commandOutput;
+                auto formatLine = [&]( const QString& name, const QString& type, const QString& desc ) {
+                    return QString( "  " ) + name
+                        + QString( std::string( ( TotalSize - name.size() ), ' ' ).c_str() )
+                        + type + "      " + desc;
+                };
 
-                for (auto &i : DemonCommandList)
+                std::vector<QString> coreLines;
+                std::vector<QString> networkingLines;
+                std::vector<QString> platformLines;
+                std::vector<QString> moduleLines;
+
+                for ( auto& i : DemonCommandList )
                 {
-                    QString currentLine;
+                    QString type = "Command";
+                    if ( i.Module || ( ! i.SubCommands.empty() && i.Module ) )
+                        type = "Module";
+                    else if ( ! i.SubCommands.empty() )
+                        type = "Command";
 
-                    if (!i.SubCommands.empty() || i.Module)
-                    {
-                        if (i.Module)
-                        {
-                            currentLine = "  " + i.CommandString + QString(std::string((TotalSize - i.CommandString.size()), ' ').c_str()) + "Module " + "      " + i.Description;
-                        }
-                        else if (i.SubCommands.empty())
-                        {
-                            if (i.SubCommands[0].CommandString != nullptr)
-                            {
-                                currentLine = "  " + i.CommandString + QString(std::string((TotalSize - i.CommandString.size()), ' ').c_str()) + "Module " + "      " + i.Description;
-                            }
-                        }
-                        else
-                        {
-                            currentLine = "  " + i.CommandString + QString(std::string((TotalSize - i.CommandString.size()), ' ').c_str()) + "Command" + "      " + i.Description;
-                        }
-                    }
+                    const auto line = formatLine( i.CommandString, type, i.Description );
+                    if ( CoreOperatorCommands::isNetworkingCommand( CoreOperatorCommands::AgentConsole::Demon, i.CommandString ) )
+                        networkingLines.push_back( line );
+                    else if ( CoreOperatorCommands::isCoreCommand( CoreOperatorCommands::AgentConsole::Demon, i.CommandString ) )
+                        coreLines.push_back( line );
                     else
-                    {
-                        currentLine = "  " + i.CommandString + QString(std::string((TotalSize - i.CommandString.size()), ' ').c_str()) + "Command" + "      " + i.Description;
-                    }
-
-                    commandOutput.push_back(currentLine);
+                        platformLines.push_back( line );
                 }
 
-                for (auto &Module : MugenX::Teamserver.RegisteredModules)
+                for ( auto& module : MugenX::Teamserver.RegisteredModules )
                 {
-                    if (!Module.Name.empty())
-                    {
-                        QString currentLine = "  " + QString(Module.Name.c_str()) + QString(std::string((TotalSize - Module.Name.size()), ' ').c_str()) + "Module " + "      " + QString(Module.Description.c_str());
-                        commandOutput.push_back(currentLine);
-                    }
+                    if ( module.Name.empty() )
+                        continue;
+                    if ( ! module.Agent.empty() && module.Agent != "Demon" )
+                        continue;
+                    moduleLines.push_back( formatLine( QString( module.Name.c_str() ), "Module", QString( module.Description.c_str() ) ) );
                 }
 
-                for (auto &Command : MugenX::Teamserver.RegisteredCommands)
+                for ( auto& command : MugenX::Teamserver.RegisteredCommands )
                 {
-                    if (Command.Module.empty())
-                    {
-                        QString currentLine = "  " + QString(Command.Command.c_str()) + QString(std::string((TotalSize - Command.Command.size()), ' ').c_str()) + "Command" + "      " + QString(Command.Help.c_str());
-                        commandOutput.push_back(currentLine);
-                    }
+                    if ( command.Agent != "Demon" )
+                        continue;
+                    if ( ! command.Module.empty() )
+                        continue;
+                    moduleLines.push_back( formatLine( QString( command.Command.c_str() ), "Command", QString( command.Help.c_str() ) ) );
                 }
 
-                // Sort the commandOutput vector alphabetically
-                std::sort(commandOutput.begin(), commandOutput.end(), compareQString);
+                auto sortLines = []( std::vector<QString>& lines ) {
+                    std::sort( lines.begin(), lines.end(), compareQString );
+                };
+                sortLines( coreLines );
+                sortLines( networkingLines );
+                sortLines( platformLines );
+                sortLines( moduleLines );
 
-                // Append the sorted commands to the console
-                DemonConsole->Console->append("");
-                DemonConsole->Console->append("Demon Commands");
-                DemonConsole->Console->append("==============");
-                DemonConsole->Console->append("");
-                DemonConsole->Console->append("  Command                  Type         Description");
-                DemonConsole->Console->append("  -------                  -------      -----------");
+                auto appendSection = [&]( const QString& title, const std::vector<QString>& lines ) {
+                    if ( lines.empty() )
+                        return;
+                    DemonConsole->Console->append( "" );
+                    DemonConsole->Console->append( title );
+                    DemonConsole->Console->append( QString( title.length(), QLatin1Char( '=' ) ) );
+                    DemonConsole->Console->append( "" );
+                    DemonConsole->Console->append( "  Command                  Type         Description" );
+                    DemonConsole->Console->append( "  -------                  -------      -----------" );
+                    for ( const auto& output : lines )
+                        DemonConsole->Console->append( output );
+                };
 
-                for (const auto &output : commandOutput)
-                {
-                    DemonConsole->Console->append(output);
-                }
+                DemonConsole->Console->append( "" );
+                DemonConsole->Console->append( "Demon help (core + networking + platform + modules)" );
+                DemonConsole->Console->append( "Shared core names: " + CoreOperatorCommands::sharedCoreSummaryNames().join( ", " ) );
+                appendSection( "Core (operator baseline)", coreLines );
+                appendSection( "Networking (capability)", networkingLines );
+                appendSection( "Platform (Windows)", platformLines );
+                appendSection( "Modules (Python)", moduleLines );
             }
 
             return true;
@@ -609,6 +619,18 @@ auto DemonCommands::DispatchCommand( bool Send, QString TaskID, const QString& c
             TaskID = CONSOLE_INFO( "Tasked demon send back a checkin request" );
             CommandInputList[ TaskID ] = commandline;
             SEND( Execute.Checkin( TaskID ) )
+        }
+        else if ( InputCommands[ 0 ].compare( "whoami" ) == 0 )
+        {
+            if ( InputCommands.size() > 1 )
+            {
+                CONSOLE_ERROR( "Too many arguments" )
+                return false;
+            }
+
+            TaskID = DemonConsole->TaskInfo( Send, nullptr, "Tasked demon to run whoami" );
+            CommandInputList[ TaskID ] = commandline;
+            SEND( Execute.Token( TaskID, "whoami", "" ) )
         }
         else if ( InputCommands[ 0 ].compare( "task" ) == 0 )
         {

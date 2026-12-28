@@ -136,6 +136,14 @@ BOOL TokenQueryOwner(
     IN  DWORD   Flags
 );
 
+BOOL GetTokenInfo(
+    IN HANDLE hToken,
+    OUT PDWORD pTokenType,
+    OUT PDWORD pIntegrity,
+    OUT PDWORD pImpersonationLevel,
+    OUT PBUFFER UserDomain
+);
+
 /* Token Vault Functions */
 DWORD TokenAdd(
     IN HANDLE hToken,

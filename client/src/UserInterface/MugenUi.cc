@@ -774,13 +774,34 @@ void UserInterface::MugenUi::PythonPrepare()
         Widgets::ScriptManager::AddScript( ScriptPath );
     }
 
-    // Auto-load all .py from ~/.mugen/modules/
-    auto modulesDir = QDir( QDir::homePath() + "/.mugen/modules" );
-    if ( modulesDir.exists() ) {
-        for ( auto& entry : modulesDir.entryInfoList( { "*.py" }, QDir::Files, QDir::Name ) ) {
+    auto modulesRoot = qEnvironmentVariable( "MUGEN_MODULES" );
+    if ( modulesRoot.isEmpty() )
+        modulesRoot = QDir::homePath() + "/.mugen/modules";
+
+    auto loadFlatModuleScripts = []( const QString& root ) {
+        QDir modulesDir( root );
+        if ( ! modulesDir.exists() )
+            return;
+        for ( auto& entry : modulesDir.entryInfoList( { "*.py" }, QDir::Files, QDir::Name ) )
             Widgets::ScriptManager::AddScript( entry.absoluteFilePath() );
+    };
+
+    auto loadAgentModuleTree = []( const QString& root ) {
+        for ( const QString& agent : { QStringLiteral( "demon" ), QStringLiteral( "tengu" ) } ) {
+            QDir agentDir( QDir( root ).filePath( agent ) );
+            if ( ! agentDir.exists() )
+                continue;
+            for ( const QString& pack : agentDir.entryList( QDir::Dirs | QDir::NoDotAndDotDot ) ) {
+                QDir packDir( agentDir.filePath( pack ) );
+                for ( const QString& py : packDir.entryList( { QStringLiteral( "*.py" ) }, QDir::Files ) )
+                    Widgets::ScriptManager::AddScript( packDir.absoluteFilePath( py ) );
+            }
         }
-    }
+    };
+
+  // Auto-load ~/.mugen/modules/*.py and demon|tengu/<pack>/*.py (or MUGEN_MODULES root).
+    loadFlatModuleScripts( modulesRoot );
+    loadAgentModuleTree( modulesRoot );
 }
 
 void MugenNamespace::UserInterface::MugenUi::applyTheme( const QString& theme )

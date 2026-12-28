@@ -15,6 +15,7 @@
 #include <UserInterface/SmallWidgets/EventViewer.hpp>
 
 #include <Util/ColorText.h>
+#include <Util/AgentCapabilities.hpp>
 #include <Mugen/Packager.hpp>
 #include <Mugen/Connector.hpp>
 #include <Mugen/Mugen.hpp>
@@ -553,17 +554,23 @@ void UserInterface::Widgets::TeamserverTabSession::handleDemonContextMenu( const
     SessionMenu.addAction( SplitMenu.menuAction() );
     SessionMenu.addAction( separator );
 
-    if ( Agent.MagicValue == DemonMagicValue )
     {
-        SessionMenu.addAction( SessionExplorer.menuAction() );
-        SessionMenu.addAction( NetworkingMenu.menuAction() );
-        SessionMenu.addAction( separator2 );
-    }
-    else if ( Agent.MagicValue == TenguMagicValue )
-    {
-        SessionMenu.addAction( TenguExplorer.menuAction() );
-        SessionMenu.addAction( NetworkingMenu.menuAction() );
-        SessionMenu.addAction( separator2 );
+        const bool explorer =
+            Util::SessionHasCapability( Agent, Util::AgentCap::ProcessList )
+            || Util::SessionHasCapability( Agent, Util::AgentCap::FileBrowser );
+        const bool networking = Util::SessionHasCapability( Agent, Util::AgentCap::Networking );
+
+        if ( explorer )
+        {
+            if ( Util::SessionDisplayKind( Agent ).compare( QStringLiteral( "tengu" ), Qt::CaseInsensitive ) == 0 )
+                SessionMenu.addAction( TenguExplorer.menuAction() );
+            else
+                SessionMenu.addAction( SessionExplorer.menuAction() );
+        }
+        if ( networking )
+            SessionMenu.addAction( NetworkingMenu.menuAction() );
+        if ( explorer || networking )
+            SessionMenu.addAction( separator2 );
     }
 
     SessionMenu.addAction( ColorMenu.menuAction() );
@@ -577,11 +584,7 @@ void UserInterface::Widgets::TeamserverTabSession::handleDemonContextMenu( const
         {
             if ( ! entry.Agent.isEmpty() )
             {
-                if ( entry.Agent.compare( QStringLiteral( "Tengu" ), Qt::CaseInsensitive ) == 0
-                     && Agent.MagicValue != TenguMagicValue )
-                    continue;
-                if ( entry.Agent.compare( QStringLiteral( "Demon" ), Qt::CaseInsensitive ) == 0
-                     && Agent.MagicValue != DemonMagicValue )
+                if ( ! Util::ContextMenuMatchesAgent( Agent, entry.Agent ) )
                     continue;
             }
             if ( ! scriptSeparator )
@@ -605,14 +608,10 @@ void UserInterface::Widgets::TeamserverTabSession::handleDemonContextMenu( const
     SessionMenu.addAction( separator4 );
     SessionMenu.addAction( "Remove" );
 
-    if ( Agent.MagicValue == DemonMagicValue )
-    {
+    if ( Util::SessionHasCapability( Agent, Util::AgentCap::ExitThreadProcess ) )
         SessionMenu.addAction( ExitMenu.menuAction() );
-    }
-    else
-    {
+    else if ( Util::SessionHasCapability( Agent, Util::AgentCap::Console ) )
         SessionMenu.addAction( "Exit" );
-    }
 
     SessionMenu.setStyleSheet( MenuStyle );
 
@@ -1273,7 +1272,8 @@ void UserInterface::Widgets::TeamserverTabSession::OpenFileBrowser( const QStrin
             Session.FileBrowser = new FileBrowser;
             Session.FileBrowser->setupUi( new QWidget );
             Session.FileBrowser->SessionID = Session.Name;
-            Session.FileBrowser->IsTengu   = ( Session.MagicValue == TenguMagicValue );
+            Session.FileBrowser->IsTengu =
+                Util::SessionDisplayKind( Session ).compare( QStringLiteral( "tengu" ), Qt::CaseInsensitive ) == 0;
             NewBottomTab( Session.FileBrowser->FileBrowserWidget, tabName.toStdString(), "" );
 
             if ( Session.MagicValue == DemonMagicValue ) {

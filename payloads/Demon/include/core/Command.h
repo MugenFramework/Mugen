@@ -129,6 +129,7 @@
 #define DEMON_COMMAND_TOKEN_CLEAR            9
 #define DEMON_COMMAND_TOKEN_FIND_TOKENS      10
 #define DEMON_COMMAND_TOKEN_LABEL            11
+#define DEMON_COMMAND_TOKEN_WHOAMI           12
 
 #define DEMON_COMMAND_FS_DIR                 1
 #define DEMON_COMMAND_FS_DOWNLOAD            2

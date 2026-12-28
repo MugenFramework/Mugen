@@ -15,6 +15,7 @@
 
 #include <Util/ColorText.h>
 #include <Util/Base.hpp>
+#include <Util/AgentCapabilities.hpp>
 
 #include <sstream>
 
@@ -717,6 +718,12 @@ bool Packager::DispatchSession( Util::Packager::PPackage Package )
 
             Agent.LastUTC = QDateTime::fromString(Agent.Last, "dd-MM-yyyy HH:mm:ss");
 
+            Agent.ProtocolVersion = QString::fromStdString( Package->Body.Info[ "ProtocolVersion" ] );
+            Util::ApplySessionCapabilities(
+                Agent,
+                QString::fromStdString( Package->Body.Info[ "AgentKind" ] ),
+                QString::fromStdString( Package->Body.Info[ "Capabilities" ] ) );
+
             if ( Agent.Marked == "true" )
             {
                 Agent.Marked = "Alive";
@@ -744,7 +751,14 @@ bool Packager::DispatchSession( Util::Packager::PPackage Package )
                 auto ui = MugenX::MugenUserInterface;
                 if ( ui && ui->TrayIcon )
                 {
-                    auto agentType = ( Agent.MagicValue == TenguMagicValue ) ? "Tengu" : "Demon";
+                    const auto kind = Util::SessionDisplayKind( Agent );
+                    auto agentType = kind;
+                    if ( kind.compare( QStringLiteral( "tengu" ), Qt::CaseInsensitive ) == 0 )
+                        agentType = QStringLiteral( "Tengu" );
+                    else if ( kind.compare( QStringLiteral( "demon" ), Qt::CaseInsensitive ) == 0 )
+                        agentType = QStringLiteral( "Demon" );
+                    else
+                        agentType = kind.left( 1 ).toUpper() + kind.mid( 1 );
                     ui->TrayIcon->showMessage(
                         QString( "New %1 Agent" ).arg( agentType ),
                         Agent.User + "@" + Agent.Computer + " (" + Agent.External + ")",

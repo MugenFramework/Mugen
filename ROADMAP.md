@@ -68,11 +68,12 @@ This document tracks planned features, improvements, and long-term goals for the
 
 ### Tengu (Linux agent)
 
-The implant stays small: C2, filesystem, exec, pivot. New Linux tricks are ELF BOFs in **MugenFramework/Modules** (`TenguSA`), same layout as Demon's `SituationalAwareness`: Python command + `ObjectFiles/*.o`. Operators type `nsdetect`, not `bof nsdetect.x64.o`. Do not add persist / privesc / escape variants to `tengu.h`. Do not clone `whoami` / `ps` / `harvest` as BOFs.
+The implant stays focused: C2, filesystem, exec, pivot, plus **core** commands in [`core-operator-commands.md`](docs/architecture/core-operator-commands.md). Extended Linux SA lives in **Modules** under `tengu/` (migrating from legacy `TenguSA/` layout): Python + `ObjectFiles/*.o`. Operators type `nsdetect`, not `bof nsdetect.x64.o`. Do not add persist / privesc / escape variants to `tengu.h`. Do not duplicate core `whoami` / `ps` as BOFs when the implant already provides them.
 
 **TenguSA (Modules)**
 
 - [x] **TenguSA module** - `RegisterTenguCommand` + ELF BOFs. Already ships `sysinfo`, `who`, `lsmod`, `suidscan`, `capsdump`, `nsdetect`, `sshagent`.
+- [x] **Legacy implant SA → TenguSA** - `netstat`, `arp`, `route`, `ifconfig`, `harvest`, `privesc`, `portscan` removed from implant/teamserver built-ins; operators use module commands + BOFs.
 - [x] **`ssh-list`** - inventory of `~/.ssh` (names, perms, `authorized_keys` comments, `known_hosts` hosts). Does not dump private keys (`harvest`) and does not scan agent sockets (`sshagent`).
 - [x] **`cron-list`** - user crontab, `/etc/crontab`, `/etc/cron.d`, systemd user timers. Does not install persist (`persist cron`).
 - [x] **More TenguSA BOFs** as gaps show up (SSH spray, persist helpers, container escapes). Not clones of existing commands.
@@ -111,7 +112,7 @@ The implant stays small: C2, filesystem, exec, pivot. New Linux tricks are ELF B
 
 ### Python API / Modules
 
-- [x] **TenguSA** - Linux situational awareness in `MugenFramework/Modules` (Python + ELF BOFs), same pattern as Demon's SituationalAwareness. Further Linux tools land there, not as a second Python collection.
+- [x] **Linux SA modules** (legacy path `TenguSA/`) - Python + ELF BOFs; target layout `Modules/tengu/…` per core-operator-commands doc
 - [x] **`mugen.AgentInfo(agent_id)`** - expose full session metadata to scripts
 - [x] **`mugen.OnTaskComplete(agent_id, callback)`** - callback triggered when a task completes
 - [x] **`mugen.AddContextMenu(label, handler)`** - add right-click entries from a script
@@ -241,9 +242,12 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 
 **Multi-agent contract** - UI and teamserver must not assume every agent has BOF, SOCKS, or file browser.
 
-- [ ] **Capability model** - formalize what each agent registers (commands, OS, optional features)
-- [ ] **Client gating** - menus/actions driven by capabilities, not agent name
-- [ ] **Protocol version field** - agent <-> teamserver compatibility checks
+- [x] **Capability model** (first brick) - wire tokens + teamserver derivation; see [`agent-capabilities.md`](docs/architecture/agent-capabilities.md)
+- [x] **Client gating** (first brick) - session table/graph context menus driven by capabilities (legacy magic fallback)
+- [x] **Core operator commands v1** (first slice) - shared vocabulary doc; lean Demon built-in `whoami`; Tengu session-sync `whoami` unchanged; SA extended `whoami-all` in Modules
+- [x] **Client help UX** (first slice) - Demon `help` sections Core / Platform / Modules; Tengu help labels + core line; `MUGEN_MODULES` tree auto-load
+- [x] **Modules repo partition** - all packs under `demon/` and `tengu/`; `shared/template` for authoring (MugenFramework/Modules `main`)
+- [ ] **Protocol version field** - sent on new session; compatibility checks still TODO
 - [ ] **External agent SDK (MVP)** - documented wire format + reference skeleton (Talon/Karasu as examples)
 - [ ] **Demon protocol document** - stable framing for maintainers; not a full reimplementation in v0.3
 
