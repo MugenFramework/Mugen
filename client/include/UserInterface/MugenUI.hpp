@@ -48,7 +48,6 @@ public:
     QAction*               actionListeners               = {};
     QAction*               actionSessionsTable           = {};
     QAction*               actionSessionsGraph           = {};
-    QAction*               actionDashboard               = {};
     QAction*               actionLogs                    = {};
     QSystemTrayIcon*       TrayIcon                      = {};
     QAction*               actionLoot                    = {};

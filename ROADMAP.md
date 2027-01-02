@@ -32,7 +32,7 @@ This document tracks planned features, improvements, and long-term goals for the
 - [x] **`mugen.Tengu` class** - Python class for Tengu sessions: `ConsoleWrite` (INFO/ERROR/TASK) and `Command` (BOF dispatch via `TenguCmds`); prerequisite for Python modules targeting Tengu agents
 - [x] **`make rebuild`** - recompile teamserver + client without wiping the cmake cache
 - [x] **Map View** - world map, ip-api.com geolocation, live (pink) / dead (grey) dots
-- [x] **Dashboard** - 4 stat cards (live/dead/total), last 8 credentials, last 8 downloads
+- [x] **Dashboard** - v0.1 only; **removed v0.3.1** (redundant with session table + Ops; see Phase 3)
 - [x] **Session Health Countdown** - live countdown to next beacon, color-coded green/yellow/red
 - [x] **Console Search** - Ctrl+F, highlight, navigation, n/total counter, Escape to close
 - [x] **Session Table Query Filter** - space-separated tokens (implicit AND), named fields (type:/user:/ip:/etc.)
@@ -273,6 +273,7 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 - [x] **Operator presence and attribution** in shared consoles - `Operator` on Demon/Tengu console JSON; teamserver chat login/logout
 - [x] **Global and per-agent timeline** - `TS_OperatorEvent` (schema v3), Ops → Timeline, packager `0xD`
 - [x] **Workspace / engagement** - [`docs/architecture/workspace-engagement.md`](docs/architecture/workspace-engagement.md) (design)
+- [x] **Remove Dashboard** - drop client tab, View menu entry, and `DashboardWidget` (operational counts live in session table + Ops)
 - [ ] **Sidebar navigation** - Sessions, Ops, Resources, Scripts
 - [ ] **Smarter session graph** - distinguish confirmed vs observed topology (longer horizon)
 
