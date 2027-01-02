@@ -6,12 +6,12 @@ QString MugenNamespace::Util::ColorText::Colors::Hex::Comment       = "#8888aa";
 QString MugenNamespace::Util::ColorText::Colors::Hex::CurrentLine   = "#1c1c28";
 
 QString MugenNamespace::Util::ColorText::Colors::Hex::Cyan          = "#7dd3fc";
-QString MugenNamespace::Util::ColorText::Colors::Hex::Green         = "#50fa7b";
-QString MugenNamespace::Util::ColorText::Colors::Hex::Orange        = "#ffb86c";
+QString MugenNamespace::Util::ColorText::Colors::Hex::Green         = "#4ade80";
+QString MugenNamespace::Util::ColorText::Colors::Hex::Orange        = "#f0a060";
 QString MugenNamespace::Util::ColorText::Colors::Hex::Pink          = "#ff6b9d";
 QString MugenNamespace::Util::ColorText::Colors::Hex::Purple        = "#c084fc";
-QString MugenNamespace::Util::ColorText::Colors::Hex::Red           = "#ff5555";
-QString MugenNamespace::Util::ColorText::Colors::Hex::Yellow        = "#fde68a";
+QString MugenNamespace::Util::ColorText::Colors::Hex::Red           = "#f87171";
+QString MugenNamespace::Util::ColorText::Colors::Hex::Yellow        = "#e5c76b";
 
 QString MugenNamespace::Util::ColorText::Colors::Hex::SessionCyan   = "#1a3a4a";
 QString MugenNamespace::Util::ColorText::Colors::Hex::SessionGreen  = "#1a3a1a";
@@ -21,6 +21,22 @@ QString MugenNamespace::Util::ColorText::Colors::Hex::SessionPurple = "#2a1a3a";
 QString MugenNamespace::Util::ColorText::Colors::Hex::SessionRed    = "#3a1a1a";
 QString MugenNamespace::Util::ColorText::Colors::Hex::SessionYellow = "#3a3010";
 
+void MugenNamespace::Util::ColorText::SetMugenTheme()
+{
+    MugenNamespace::Util::ColorText::Colors::Hex::Background    = "#0a0a0f";
+    MugenNamespace::Util::ColorText::Colors::Hex::Foreground    = "#f0f0ee";
+    MugenNamespace::Util::ColorText::Colors::Hex::Comment       = "#8888aa";
+    MugenNamespace::Util::ColorText::Colors::Hex::CurrentLine   = "#1c1c28";
+
+    MugenNamespace::Util::ColorText::Colors::Hex::Cyan          = "#7dd3fc";
+    MugenNamespace::Util::ColorText::Colors::Hex::Green         = "#4ade80";
+    MugenNamespace::Util::ColorText::Colors::Hex::Orange        = "#f0a060";
+    MugenNamespace::Util::ColorText::Colors::Hex::Pink          = "#ff6b9d";
+    MugenNamespace::Util::ColorText::Colors::Hex::Purple        = "#c084fc";
+    MugenNamespace::Util::ColorText::Colors::Hex::Red           = "#f87171";
+    MugenNamespace::Util::ColorText::Colors::Hex::Yellow        = "#e5c76b";
+}
+
 void MugenNamespace::Util::ColorText::SetDraculaDark()
 {
     MugenNamespace::Util::ColorText::Colors::Hex::Background    = "#282a36";
@@ -29,12 +45,12 @@ void MugenNamespace::Util::ColorText::SetDraculaDark()
     MugenNamespace::Util::ColorText::Colors::Hex::CurrentLine   = "#44475a";
 
     MugenNamespace::Util::ColorText::Colors::Hex::Cyan          = "#8be9fd";
-    MugenNamespace::Util::ColorText::Colors::Hex::Green         = "#50fa7b";
+    MugenNamespace::Util::ColorText::Colors::Hex::Green         = "#69db94";
     MugenNamespace::Util::ColorText::Colors::Hex::Orange        = "#ffb86c";
     MugenNamespace::Util::ColorText::Colors::Hex::Pink          = "#ff79c6";
     MugenNamespace::Util::ColorText::Colors::Hex::Purple        = "#bd93f9";
-    MugenNamespace::Util::ColorText::Colors::Hex::Red           = "#ff5555";
-    MugenNamespace::Util::ColorText::Colors::Hex::Yellow        = "#f1fa8c";
+    MugenNamespace::Util::ColorText::Colors::Hex::Red           = "#ff6e6e";
+    MugenNamespace::Util::ColorText::Colors::Hex::Yellow        = "#e2e08a";
 }
 
 void MugenNamespace::Util::ColorText::SetDraculaLight()
