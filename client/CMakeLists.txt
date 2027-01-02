@@ -118,6 +118,7 @@ set( MUGEN_INCLUDE
         include/UserInterface/Widgets/TimelineWidget.hpp
         include/UserInterface/Widgets/CallbacksWidget.hpp
         include/UserInterface/Widgets/OpsWidget.hpp
+        include/UserInterface/Widgets/NavSidebarWidget.hpp
 
         include/UserInterface/MugenUI.hpp
 )
@@ -156,6 +157,7 @@ set(
         src/UserInterface/Widgets/TimelineWidget.cc
         src/UserInterface/Widgets/CallbacksWidget.cc
         src/UserInterface/Widgets/OpsWidget.cc
+        src/UserInterface/Widgets/NavSidebarWidget.cc
 
         # SmallWidgets
         src/UserInterface/SmallWidgets/EventViewer.cc
