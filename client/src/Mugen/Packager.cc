@@ -432,6 +432,9 @@ bool Packager::DispatchListener( Util::Packager::PPackage Package )
 
             TeamserverTab->ListenerTableWidget->ListenerAdd( ListenerInfo );
 
+            if ( TeamserverTab->SessionGraphWidget )
+                TeamserverTab->SessionGraphWidget->refreshDirectEdgeLabels();
+
             if ( ListenerInfo.Status.compare( "Online" ) == 0 )
             {
                 auto MsgStr = "[" + Util::ColorText::Cyan( "*" ) + "]" + " Started " + Util::ColorText::Green( "\"" + QString( ListenerInfo.Name.c_str() ) + "\"" ) + " listener";
@@ -708,8 +711,9 @@ bool Packager::DispatchSession( Util::Packager::PPackage Package )
                     .First        = Package->Body.Info[ "FirstCallIn" ].c_str(),
                     .Last         = Package->Body.Info[ "LastCallIn" ].c_str(),
                     .Elevated     = Package->Body.Info[ "Elevated" ].c_str(),
-                    .PivotParent  = Package->Body.Info[ "PivotParent" ].c_str(),
-                    .Marked       = Package->Body.Info[ "Active" ].c_str(),
+                    .PivotParent       = Package->Body.Info[ "PivotParent" ].c_str(),
+                    .ListenerProtocol  = QString::fromStdString( Package->Body.Info[ "ListenerProtocol" ] ).trimmed(),
+                    .Marked            = Package->Body.Info[ "Active" ].c_str(),
                     .SleepDelay   = (uint32_t)strtoul(Package->Body.Info[ "SleepDelay" ].c_str(), NULL, 0),
                     .SleepJitter  = (uint32_t)strtoul(Package->Body.Info[ "SleepJitter" ].c_str(), NULL, 0),
                     .KillDate     = (uint64_t)strtoull(Package->Body.Info[ "KillDate" ].c_str(), NULL, 0),
@@ -722,6 +726,12 @@ bool Packager::DispatchSession( Util::Packager::PPackage Package )
             {
                 auto hid = Package->Body.Info[ "Hidden" ];
                 Agent.Hidden = ( hid == "true" || hid == "1" );
+            }
+            {
+                auto links = QString::fromStdString( Package->Body.Info[ "PivotLinks" ] ).trimmed();
+                Agent.PivotChildLinks = links.isEmpty()
+                    ? QStringList()
+                    : links.split( QLatin1Char( ',' ), Qt::SkipEmptyParts );
             }
 
             Agent.LastUTC = QDateTime::fromString(Agent.Last, "dd-MM-yyyy HH:mm:ss");
@@ -767,6 +777,8 @@ bool Packager::DispatchSession( Util::Packager::PPackage Package )
                     return false;
 
             TeamserverTab->SessionTableWidget->NewSessionItem( Agent );
+            if ( TeamserverTab->SessionGraphWidget )
+                TeamserverTab->SessionGraphWidget->refreshDirectEdgeLabels();
             if ( TeamserverTab->LootWidget )
                 TeamserverTab->LootWidget->AddSessionSection( Agent.Name );
             if ( TeamserverTab->CallbacksView )

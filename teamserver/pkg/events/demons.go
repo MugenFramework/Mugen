@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"Mugen/pkg/agent"
@@ -81,6 +82,18 @@ func (demons) NewDemon(Agent *agent.Agent) packager.Package {
 
 	if Agent.Pivots.Parent != nil {
 		InfoMap["PivotParent"] = Agent.Pivots.Parent.DisplayID
+	}
+
+	linkIDs := make([]string, 0, len(Agent.Pivots.Links))
+	for _, link := range Agent.Pivots.Links {
+		if link != nil && link.DisplayID != "" {
+			linkIDs = append(linkIDs, link.DisplayID)
+		}
+	}
+	if len(linkIDs) > 0 {
+		InfoMap["PivotLinks"] = strings.Join(linkIDs, ",")
+	} else {
+		InfoMap["PivotLinks"] = ""
 	}
 
 	Package.Body.Info = InfoMap
