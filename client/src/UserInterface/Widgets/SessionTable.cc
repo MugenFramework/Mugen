@@ -684,6 +684,7 @@ void MugenNamespace::UserInterface::Widgets::SessionTable::SetSessionHidden( con
                 graph->GraphPivotNodeAdd( found->PivotParent, *found );
             else
                 graph->GraphNodeAdd( *found );
+            graph->RefreshTopology();
         }
     }
 

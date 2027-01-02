@@ -24,8 +24,55 @@
 #include <QStyleOptionGraphicsItem>
 #include <QGraphicsSceneContextMenuEvent>
 #include <QPixmap>
+#include <QFontMetrics>
 
 using namespace MugenNamespace::Util;
+
+namespace {
+
+QString listenerProtocolForName( const QString& listenerName )
+{
+    for ( const auto& item : MugenX::Teamserver.Listeners ) {
+        if ( QString::fromStdString( item.Name ).compare( listenerName, Qt::CaseInsensitive ) == 0 )
+            return QString::fromStdString( item.Protocol ).trimmed().toUpper();
+    }
+    return {};
+}
+
+QString listenerDisplayProtocol( const SessionItem& session )
+{
+    QString proto = session.ListenerProtocol.trimmed();
+    if ( proto.isEmpty() )
+        proto = listenerProtocolForName( session.Listener );
+    return proto.toUpper();
+}
+
+QString directEdgeLabel( const SessionItem& session )
+{
+    const QString name  = session.Listener.trimmed();
+    const QString proto = listenerDisplayProtocol( session );
+    if ( ! name.isEmpty() && ! proto.isEmpty() )
+        return QStringLiteral( "%1 [%2]" ).arg( name, proto );
+    if ( ! name.isEmpty() )
+        return name;
+    if ( ! proto.isEmpty() )
+        return proto;
+    return QStringLiteral( "listener" );
+}
+
+QString pivotEdgeLabel( EdgeTopology topo, const QString& detail = {} )
+{
+    switch ( topo ) {
+    case EdgeTopology::Observed:
+        return detail.isEmpty() ? QStringLiteral( "pivot · observed" ) : detail;
+    case EdgeTopology::Broken:
+        return QStringLiteral( "pivot · lost" );
+    default:
+        return QStringLiteral( "pivot · confirmed" );
+    }
+}
+
+} // namespace
 
 GraphWidget::GraphWidget( QWidget* parent ) : QGraphicsView( parent )
 {
@@ -62,7 +109,11 @@ Node* GraphWidget::GraphNodeAdd( SessionItem Session )
         this
     );
 
-    item->NodeEdge = new Edge( MainNode->Node, item, QColor( MugenNamespace::Util::ColorText::Colors::Hex::Green ), Session.Listener );
+    item->NodeEdge = new Edge(
+        MainNode->Node, item,
+        QColor( MugenNamespace::Util::ColorText::Colors::Hex::Green ),
+        EdgeTopology::Confirmed,
+        directEdgeLabel( Session ) );
     item->Parent   = MainNode->Node;
     item->NodeID   = Session.Name;
     item->Session  = Session;
@@ -79,6 +130,7 @@ Node* GraphWidget::GraphNodeAdd( SessionItem Session )
     NodeList.push_back( member );
 
     layout( MainNode->Node );
+    RefreshTopology();
 
     return item;
 }
@@ -95,6 +147,8 @@ void GraphWidget::GraphNodeRemove( SessionItem Session )
 
             NodeList.erase( NodeList.begin() + i );
             MainNode->Node->removeChild( node );
+            removeObservedPlaceholder( Session.Name );
+            RefreshTopology();
 
             /* delete NodeList[ i ]->Node->NodeEdge;
             delete NodeList[ i ]->Node;
@@ -107,7 +161,14 @@ void GraphWidget::GraphNodeRemove( SessionItem Session )
 
 void GraphWidget::GraphPivotNodeAdd( QString AgentID, SessionItem Session )
 {
-    auto item = new Node(
+    if ( GraphNodeGet( Session.Name ) ) {
+        RefreshTopology();
+        return;
+    }
+
+    removeObservedPlaceholder( Session.Name );
+
+    auto* item = new Node(
         NodeItemType::Session,
         Session.Name + " " + Session.Process + "\\" + Session.PID +
         " [" + Session.Computer + "\\" + Session.User + "]",
@@ -115,36 +176,171 @@ void GraphWidget::GraphPivotNodeAdd( QString AgentID, SessionItem Session )
     );
 
     item->Session = Session;
+    item->NodeID  = Session.Name;
+
+    auto* parent = GraphNodeGet( AgentID );
+    if ( parent ) {
+        item->NodeEdge = new Edge(
+            parent, item,
+            QColor( MugenNamespace::Util::ColorText::Colors::Hex::Purple ),
+            EdgeTopology::Confirmed,
+            pivotEdgeLabel( EdgeTopology::Confirmed ) );
+        item->Parent = parent;
+        parent->appendChild( item );
+    } else {
+        item->PendingPivotParent = AgentID;
+        item->NodeEdge          = new Edge(
+            MainNode->Node, item,
+            QColor( MugenNamespace::Util::ColorText::Colors::Hex::Yellow ),
+            EdgeTopology::Observed,
+            pivotEdgeLabel( EdgeTopology::Observed,
+                            QStringLiteral( "pivot · observed → %1" ).arg( AgentID ) ) );
+        item->Parent = MainNode->Node;
+        MainNode->Node->appendChild( item );
+        spdlog::warn(
+            "Pivot parent {} not in graph yet; observed link for {}",
+            AgentID.toStdString(),
+            Session.Name.toStdString() );
+    }
 
     GraphScene->addItem( item );
+    GraphScene->addItem( item->NodeEdge );
 
-    const auto items = scene()->items();
+    NodeList.push_back( new Member { .Name = Session.Name, .Node = item } );
 
-    for ( QGraphicsItem* g_item : items )
-    {
-        if ( qgraphicsitem_cast<Node*>( g_item ) )
-        {
-            auto i = qgraphicsitem_cast<Node*>( g_item );
-            if ( i->NodeID.compare( AgentID ) == 0 )
-            {
-                item->NodeID   = Session.Name;
-                item->NodeEdge = new Edge( i, item, QColor( MugenNamespace::Util::ColorText::Colors::Hex::Purple ), QString( "pivot" ) );
-                item->Parent   = i;
-                
-                i->appendChild( item );
+    layout( MainNode->Node );
+    RefreshTopology();
+}
 
-                GraphScene->addItem( item->NodeEdge );
+void GraphWidget::upgradePendingPivot( Node* child, Node* parent )
+{
+    if ( ! child || ! parent || child->PendingPivotParent.isEmpty() )
+        return;
 
-                layout( MainNode->Node );
-                return;
+    if ( child->NodeEdge ) {
+        GraphScene->removeItem( child->NodeEdge );
+        delete child->NodeEdge;
+        child->NodeEdge = nullptr;
+    }
+    if ( child->Parent )
+        child->Parent->removeChild( child );
+
+    child->PendingPivotParent.clear();
+    child->Parent     = parent;
+    child->Disconnected = false;
+    parent->appendChild( child );
+    child->NodeEdge = new Edge(
+        parent, child,
+        QColor( MugenNamespace::Util::ColorText::Colors::Hex::Purple ),
+        EdgeTopology::Confirmed,
+        pivotEdgeLabel( EdgeTopology::Confirmed ) );
+    GraphScene->addItem( child->NodeEdge );
+}
+
+Node* GraphWidget::addObservedPlaceholder( Node* parent, const QString& childAgentId )
+{
+    if ( ! parent || childAgentId.isEmpty() )
+        return nullptr;
+
+    if ( observedPlaceholders.contains( childAgentId ) )
+        return observedPlaceholders.value( childAgentId );
+
+    auto* ph = new Node( NodeItemType::ObservedAgent, childAgentId, this );
+    ph->NodeID   = childAgentId;
+    ph->Parent   = parent;
+    ph->NodeEdge = new Edge(
+        parent, ph,
+        QColor( MugenNamespace::Util::ColorText::Colors::Hex::Yellow ),
+        EdgeTopology::Observed,
+        QStringLiteral( "pivot · pending · %1" ).arg( childAgentId ) );
+    parent->appendChild( ph );
+    GraphScene->addItem( ph );
+    GraphScene->addItem( ph->NodeEdge );
+    observedPlaceholders.insert( childAgentId, ph );
+    return ph;
+}
+
+void GraphWidget::removeObservedPlaceholder( const QString& agentId )
+{
+    auto it = observedPlaceholders.find( agentId );
+    if ( it == observedPlaceholders.end() )
+        return;
+
+    Node* ph = it.value();
+    if ( ph->NodeEdge ) {
+        GraphScene->removeItem( ph->NodeEdge );
+        delete ph->NodeEdge;
+    }
+    if ( ph->Parent )
+        ph->Parent->removeChild( ph );
+
+    GraphScene->removeItem( ph );
+    delete ph;
+    observedPlaceholders.erase( it );
+}
+
+void GraphWidget::RefreshTopology()
+{
+    for ( auto* member : NodeList ) {
+        if ( ! member || ! member->Node )
+            continue;
+        Node* child = member->Node;
+        if ( child->PendingPivotParent.isEmpty() )
+            continue;
+        if ( auto* parent = GraphNodeGet( child->PendingPivotParent ) )
+            upgradePendingPivot( child, parent );
+    }
+
+    for ( const auto& session : MugenX::Teamserver.Sessions ) {
+        if ( session.Hidden )
+            continue;
+
+        Node* parentNode = GraphNodeGet( session.Name );
+        if ( ! parentNode || parentNode->NodeType != NodeItemType::Session )
+            continue;
+
+        for ( const QString& childId : session.PivotChildLinks ) {
+            const QString id = childId.trimmed();
+            if ( id.isEmpty() )
+                continue;
+            if ( GraphNodeGet( id ) ) {
+                removeObservedPlaceholder( id );
+                continue;
+            }
+            if ( ! observedPlaceholders.contains( id ) )
+                addObservedPlaceholder( parentNode, id );
+        }
+    }
+
+    layout( MainNode->Node );
+    refreshDirectEdgeLabels();
+}
+
+void GraphWidget::refreshDirectEdgeLabels()
+{
+    if ( ! GraphScene )
+        return;
+
+    for ( QGraphicsItem* gi : GraphScene->items() ) {
+        auto* edge = qgraphicsitem_cast<Edge*>( gi );
+        if ( ! edge || ! edge->sourceNode() || ! edge->destNode() )
+            continue;
+        if ( edge->sourceNode()->NodeType != NodeItemType::MainNode )
+            continue;
+        if ( edge->destNode()->NodeType != NodeItemType::Session )
+            continue;
+
+        const QString agentId = edge->destNode()->NodeID;
+        for ( const auto& session : MugenX::Teamserver.Sessions ) {
+            if ( session.Name == agentId ) {
+                edge->setLabel( directEdgeLabel( session ) );
+                edge->destNode()->Session = session;
+                break;
             }
         }
     }
 
-    auto agent_id = AgentID.toStdString();
-    auto session  = Session.Name.toStdString();
-
-    spdlog::error( "Parent AgentID {} not found for {}", agent_id, session );
+    viewport()->update();
 }
 
 void GraphWidget::GraphPivotNodeDisconnect( QString AgentID )
@@ -159,6 +355,7 @@ void GraphWidget::GraphPivotNodeDisconnect( QString AgentID )
             if ( i->dest->NodeID.compare( AgentID ) == 0 )
             {
                 i->dest->Disconnected = true;
+                i->setTopology( EdgeTopology::Broken );
                 i->Color( QColor( MugenNamespace::Util::ColorText::Colors::Hex::Red ) );
 
                 i->dest->update();
@@ -181,16 +378,27 @@ void GraphWidget::GraphPivotNodeReconnect( QString ParentAgentID, QString ChildA
             auto i = qgraphicsitem_cast<Edge*>( g_item );
             if ( i->dest->NodeID.compare( ChildAgentID ) == 0 )
             {
-                GraphScene->addItem( new Edge( GraphNodeGet( ParentAgentID ), i->dest, QColor( MugenNamespace::Util::ColorText::Colors::Hex::Purple ) ) );
-                GraphScene->removeItem( i );
+                auto* dest   = i->dest;
+                auto* parent = GraphNodeGet( ParentAgentID );
+                if ( parent && dest ) {
+                    if ( dest->Parent )
+                        dest->Parent->removeChild( dest );
+                    GraphScene->removeItem( i );
+                    delete i;
 
-                // TODO: somehow remove/free i (Edge*)
-                // i->source = GraphNodeGet( ParentAgentID );
-                // i->dest->Disconnected = false;
-                // i->Color( QColor( MugenNamespace::Util::ColorText::Colors::Hex::Purple ) );
-
-                // i->dest->update();
-                // i->source->update();
+                    dest->Disconnected = false;
+                    dest->Parent       = parent;
+                    parent->appendChild( dest );
+                    dest->NodeEdge = new Edge(
+                        parent, dest,
+                        QColor( MugenNamespace::Util::ColorText::Colors::Hex::Purple ),
+                        EdgeTopology::Confirmed,
+                        pivotEdgeLabel( EdgeTopology::Confirmed ) );
+                    GraphScene->addItem( dest->NodeEdge );
+                    dest->update();
+                    parent->update();
+                    RefreshTopology();
+                }
 
                 return;
             }
@@ -508,8 +716,8 @@ void GraphWidget::secondWalk(Node* v, double m, double depth)
 // ==================================================
 // =================== Edge Class ===================
 // ==================================================
-Edge::Edge( Node* sourceNode, Node* destNode, QColor Color, QString Label )
-    : source( sourceNode ), dest( destNode ), color( Color ), label( Label )
+Edge::Edge( Node* sourceNode, Node* destNode, QColor Color, EdgeTopology Topology, QString Label )
+    : source( sourceNode ), dest( destNode ), color( Color ), topology( Topology ), label( Label )
 {
     setAcceptedMouseButtons( Qt::NoButton );
 
@@ -896,12 +1104,24 @@ QRectF Edge::boundingRect() const
     if ( ! source || ! dest )
         return QRectF();
 
-    qreal penWidth  = 1;
-    qreal extra     = ( penWidth + arrowSize ) / 2.0;
+    qreal penWidth = 1;
+    qreal extra    = ( penWidth + arrowSize ) / 2.0;
 
-    return QRectF( sourcePoint, QSizeF( destPoint.x() - sourcePoint.x(), destPoint.y() - sourcePoint.y()) )
-            .normalized()
-            .adjusted( -extra, -extra, extra, extra );
+    QRectF r = QRectF( sourcePoint, QSizeF( destPoint.x() - sourcePoint.x(), destPoint.y() - sourcePoint.y() ) )
+                   .normalized()
+                   .adjusted( -extra, -extra, extra, extra );
+
+    if ( ! label.isEmpty() ) {
+        QFont      font( QStringLiteral( "Monospace" ), 8 );
+        QFontMetrics fm( font );
+        const QPointF mid( ( sourcePoint.x() + destPoint.x() ) / 2.0,
+                           ( sourcePoint.y() + destPoint.y() ) / 2.0 );
+        const int tw = fm.horizontalAdvance( label ) + 12;
+        const int th = fm.height() + 8;
+        r |= QRectF( mid.x() - tw / 2.0, mid.y() - th / 2.0 - 6, tw, th );
+    }
+
+    return r;
 }
 
 void Edge::paint( QPainter* painter, const QStyleOptionGraphicsItem*, QWidget* )
@@ -921,8 +1141,13 @@ void Edge::paint( QPainter* painter, const QStyleOptionGraphicsItem*, QWidget* )
     auto destArrowP1   = destPoint   + QPointF( sin( angle - M_PI / 3 ) * arrowSize, cos( angle - M_PI / 3 ) * arrowSize );
     auto destArrowP2   = destPoint   + QPointF( sin( angle - M_PI + M_PI / 3 ) * arrowSize, cos( angle - M_PI + M_PI / 3 ) * arrowSize );
 
-    // Draw the line itself
-    painter->setPen( QPen( color, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin ) );
+    Qt::PenStyle penStyle = Qt::SolidLine;
+    if ( topology == EdgeTopology::Observed )
+        penStyle = Qt::DashLine;
+    else if ( topology == EdgeTopology::Broken )
+        penStyle = Qt::DashDotLine;
+
+    painter->setPen( QPen( color, 2, penStyle, Qt::RoundCap, Qt::RoundJoin ) );
     painter->drawLine( line );
     painter->setBrush( color );
 
@@ -931,20 +1156,44 @@ void Edge::paint( QPainter* painter, const QStyleOptionGraphicsItem*, QWidget* )
     else
         painter->drawPolygon( QPolygonF() << line.p2() << destArrowP1 << destArrowP2 );
 
-    if ( !label.isEmpty() )
-    {
-        auto mid  = QPointF( ( sourcePoint.x() + destPoint.x() ) / 2.0,
-                             ( sourcePoint.y() + destPoint.y() ) / 2.0 );
-        auto font = QFont( "Monospace", 7 );
+    if ( ! label.isEmpty() ) {
+        const QPointF mid( ( sourcePoint.x() + destPoint.x() ) / 2.0,
+                           ( sourcePoint.y() + destPoint.y() ) / 2.0 );
+        QFont font( QStringLiteral( "Monospace" ), 8 );
         painter->setFont( font );
-        painter->setPen( QPen( color.lighter( 160 ) ) );
-        painter->drawText( mid + QPointF( 4, -4 ), label );
+        QFontMetrics fm( font );
+        const int tw = fm.horizontalAdvance( label ) + 10;
+        const int th = fm.height() + 6;
+        QRectF pill( mid.x() - tw / 2.0, mid.y() - th / 2.0 - 4, tw, th );
+        painter->setPen( QColor( 0x2a, 0x2a, 0x3f ) );
+        painter->setBrush( QColor( 0x11, 0x11, 0x18, 235 ) );
+        painter->drawRoundedRect( pill, 3, 3 );
+        painter->setPen( QColor( 0xf0, 0xf0, 0xee ) );
+        painter->drawText( pill, Qt::AlignCenter, label );
     }
 }
 
 void Edge::Color( QColor color )
 {
     this->color = color;
+}
+
+void Edge::setTopology( EdgeTopology topo )
+{
+    topology = topo;
+    update();
+}
+
+void Edge::setLabel( const QString& text )
+{
+    prepareGeometryChange();
+    label = text;
+    update();
+}
+
+QString Edge::edgeLabel() const
+{
+    return label;
 }
 
 // ==================================================
@@ -957,6 +1206,8 @@ Node::Node( NodeItemType NodeType, QString NodeLabel, GraphWidget* graphWidget )
 
     if ( NodeType == NodeItemType::MainNode )
         this->NodePainterSize = QRectF( -40, -50, 80, 80 );
+    else if ( NodeType == NodeItemType::ObservedAgent )
+        this->NodePainterSize = QRectF( -70, -28, 140, 56 );
     else
         this->NodePainterSize = QRectF( -150, -150, 400, 230 );
 
@@ -1080,6 +1331,19 @@ void Node::paint( QPainter *painter, const QStyleOptionGraphicsItem* option, QWi
         painter->drawText( -90, 60, text[ 0 ] + " @ " + text[ 1 ] );
         painter->drawText( -80, 75, text[ 2 ] );
 
+        return;
+    }
+    else if ( NodeType == NodeItemType::ObservedAgent )
+    {
+        auto pen = QPen( QColor( MugenNamespace::Util::ColorText::Colors::Hex::Yellow ), 1.5, Qt::DashLine );
+        painter->setPen( pen );
+        painter->setBrush( QColor( 0x11, 0x11, 0x18 ) );
+        painter->drawRoundedRect( NodePainterSize.adjusted( 10, 8, -10, -8 ), 6, 6 );
+        painter->setPen( QColor( 0xf1, 0xfa, 0x8c ) );
+        painter->setFont( QFont( QStringLiteral( "Monospace" ), 8, QFont::Bold ) );
+        painter->drawText( NodePainterSize, Qt::AlignCenter, NodeLabel );
+        painter->setFont( QFont( QStringLiteral( "Monospace" ), 7 ) );
+        painter->drawText( NodePainterSize.adjusted( 0, 14, 0, 0 ), Qt::AlignHCenter | Qt::AlignTop, QStringLiteral( "pending" ) );
         return;
     }
     else

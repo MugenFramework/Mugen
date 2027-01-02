@@ -908,7 +908,18 @@ func (t *Teamserver) EventBroadcast(ExceptClient string, pk packager.Package) {
 }
 
 func (t *Teamserver) EventNewDemon(DemonAgent *agent.Agent) packager.Package {
-	return events.Demons.NewDemon(DemonAgent)
+	pk := events.Demons.NewDemon(DemonAgent)
+	if t.DB != nil && DemonAgent != nil && DemonAgent.Info.ListenerName != "" {
+		for _, row := range t.DB.ListenerAll() {
+			if row["Name"] == DemonAgent.Info.ListenerName {
+				if p := row["Protocol"]; p != "" {
+					pk.Body.Info["ListenerProtocol"] = p
+				}
+				break
+			}
+		}
+	}
+	return pk
 }
 
 func (t *Teamserver) EventAgentMark(AgentID, Mark string) {

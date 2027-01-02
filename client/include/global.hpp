@@ -268,8 +268,10 @@ namespace MugenNamespace
             QString Last;
             QDateTime LastUTC;
             QString Elevated;
-            QString PivotParent;
-            QString Marked;
+            QString      PivotParent;
+            QStringList  PivotChildLinks;
+            QString      ListenerProtocol;
+            QString      Marked;
             QString Health;
             QString Tags;
             QString Notes;

@@ -5,6 +5,7 @@
 
 #include <QGraphicsItem>
 #include <QGraphicsView>
+#include <QHash>
 #include <QRect>
 
 class Node;
@@ -12,9 +13,16 @@ class GraphWidget;
 class Edge;
 
 enum class NodeItemType {
-    Nothing  = 0,
-    MainNode = 1,
-    Session  = 2
+    Nothing       = 0,
+    MainNode      = 1,
+    Session       = 2,
+    ObservedAgent = 3
+};
+
+enum class EdgeTopology {
+    Confirmed = 0,
+    Observed,
+    Broken
 };
 
 class Node : public QGraphicsItem
@@ -29,7 +37,8 @@ public:
     Node*        Parent       = nullptr; // Pointer to the parent node of the current node. Null for the root.
     Node*        Thread       = nullptr; // For extreme left or right nodes, used to provide a successor node in a contour.
     Node*        Ancestor     = this;    // During the tree layout, it points to the node's ancestor that is used to determine how far apart different subtrees should be.
-    bool         Disconnected = false;
+    bool         Disconnected       = false;
+    QString      PendingPivotParent = {};
     double       Prelim       = 0;       // Preliminary y-coordinate calculated during the first tree traversal.
     double       Modifier     = 0;       // Amount to adjust a node's y-coordinate, based on the positions of its descendants.
     double       Shift        = 0;       // Amount to move subtrees apart to avoid overlaps.
@@ -101,6 +110,15 @@ public:
     void  GraphPivotNodeAdd( QString AgentID, MugenNamespace::Util::SessionItem Session );
     void  GraphPivotNodeDisconnect( QString AgentID );
     void  GraphPivotNodeReconnect( QString ParentAgentID, QString ChildAgentID );
+    void  RefreshTopology();
+    void  refreshDirectEdgeLabels();
+
+private:
+    void  removeObservedPlaceholder( const QString& agentId );
+    Node* addObservedPlaceholder( Node* parent, const QString& childAgentId );
+    void  upgradePendingPivot( Node* child, Node* parent );
+
+    QHash<QString, Node*> observedPlaceholders;
 
 public slots:
     void shuffle();
@@ -143,13 +161,17 @@ public:
     Node* source = nullptr;
     Node* dest   = nullptr;
 
-    Edge( Node* sourceNode, Node* destNode, QColor Color, QString Label = QString() );
+    Edge( Node* sourceNode, Node* destNode, QColor Color, EdgeTopology Topology = EdgeTopology::Confirmed,
+          QString Label = QString() );
 
     Node* sourceNode() const;
     Node* destNode() const;
 
     void adjust();
     void Color( QColor color );
+    void setTopology( EdgeTopology topology );
+    void setLabel( const QString& text );
+    QString edgeLabel() const;
 
     enum { Type = UserType + 2 };
     int type() const override { return Type; }
@@ -159,11 +181,12 @@ protected:
     void paint( QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget ) override;
 
 private:
-    QColor  color       = QColor();
-    QPointF sourcePoint = QPointF();
-    QPointF destPoint   = QPointF();
-    qreal   arrowSize   = 10;
-    QString label       = QString();
+    QColor        color     = QColor();
+    EdgeTopology  topology  = EdgeTopology::Confirmed;
+    QPointF       sourcePoint = QPointF();
+    QPointF       destPoint   = QPointF();
+    qreal         arrowSize   = 10;
+    QString       label       = QString();
 };
 
 #endif
