@@ -314,7 +314,8 @@ func StatusFromOutput(output map[string]string) string {
 		if strings.Contains(msg, "started ") {
 			return "processing"
 		}
-		return "completed"
+		// Progress / telemetry lines do not advance status (execution events).
+		return ""
 	default:
 		if output["Output"] != "" {
 			return "completed"

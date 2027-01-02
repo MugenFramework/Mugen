@@ -48,11 +48,20 @@ func TestTeamserverTaskLifecycle_dbRoundTrip(t *testing.T) {
 	ts.noteTaskConsole(taskID, map[string]string{
 		"Type":    "Info",
 		"Message": "Sleeping...",
+	})
+	row = ts.DB.TaskGet(taskID)
+	if row["Status"] != "processing" {
+		t.Fatalf("telemetry should not complete task: %v", row)
+	}
+
+	ts.noteTaskConsole(taskID, map[string]string{
+		"Type":    "Good",
+		"Message": "Sleep finished",
 		"Output":  "ok",
 	})
 	row = ts.DB.TaskGet(taskID)
 	if row["Status"] != "completed" {
-		t.Fatalf("after output: %v", row)
+		t.Fatalf("after result: %v", row)
 	}
 	if !strings.Contains(row["Output"], "ok") {
 		t.Fatalf("output = %q", row["Output"])
