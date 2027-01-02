@@ -14,6 +14,7 @@
 #include <UserInterface/Widgets/TimelineWidget.hpp>
 #include <UserInterface/Widgets/CallbacksWidget.hpp>
 #include <UserInterface/Widgets/OpsWidget.hpp>
+#include <UserInterface/Widgets/NavSidebarWidget.hpp>
 
 #include <UserInterface/Widgets/Store.hpp>
 #include <UserInterface/Widgets/SplitConsoleWidget.hpp>
@@ -52,6 +53,7 @@ public:
     Widgets::TimelineWidget*          TimelineView        = {};
     Widgets::CallbacksWidget*         CallbacksView       = {};
     Widgets::OpsWidget*               OpsHub              = {};
+    Widgets::NavSidebarWidget*        NavSidebar          = {};
     Widgets::PythonScriptInterpreter* PythonScriptWidget  = {};
     Widgets::ScriptManager*           ScriptManagerWidget = {};
     Payload*                          PayloadDialog       = {};
@@ -77,6 +79,8 @@ public:
     void OpenFileBrowser( const QString& sessionID );
     void OpenPayloadBuilder();
     void OpenOps( const QString& page );
+    void OpenScripts();
+    void NavigateSidebar( const QString& id );
 
 protected slots:
     void handleDemonContextMenu( const QPoint& pos );

@@ -274,7 +274,7 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 - [x] **Global and per-agent timeline** - `TS_OperatorEvent` (schema v3), Ops → Timeline, packager `0xD`
 - [x] **Workspace / engagement** - [`docs/architecture/workspace-engagement.md`](docs/architecture/workspace-engagement.md) (design)
 - [x] **Remove Dashboard** - drop client tab, View menu entry, and `DashboardWidget` (operational counts live in session table + Ops)
-- [ ] **Sidebar navigation** - Sessions, Ops, Resources, Scripts
+- [x] **Sidebar navigation** - [`docs/architecture/client-sidebar-nav.md`](docs/architecture/client-sidebar-nav.md) (SES / OPS / RES / PY)
 - [ ] **Smarter session graph** - distinguish confirmed vs observed topology (longer horizon)
 
 ---
