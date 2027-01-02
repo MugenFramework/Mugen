@@ -539,6 +539,9 @@ func (t *Teamserver) noteTaskConsole(taskID string, output map[string]string) {
 	if taskID == "" {
 		return
 	}
+	if t.DB.TaskIsTerminal(taskID) {
+		return
+	}
 	if chunk := taskOutputChunk(output); chunk != "" {
 		_ = t.DB.TaskAppendOutput(taskID, chunk)
 	}

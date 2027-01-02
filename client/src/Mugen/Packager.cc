@@ -724,6 +724,25 @@ bool Packager::DispatchSession( Util::Packager::PPackage Package )
                 QString::fromStdString( Package->Body.Info[ "AgentKind" ] ),
                 QString::fromStdString( Package->Body.Info[ "Capabilities" ] ) );
 
+            switch ( Util::CheckSessionProtocolVersion( Agent.ProtocolVersion ) )
+            {
+            case Util::SessionProtocolCompat::NewerThanClient:
+                spdlog::warn(
+                    "Agent {} session protocol version {} is newer than client support ({}); menus may be incomplete",
+                    Agent.Name,
+                    Agent.ProtocolVersion.toStdString(),
+                    Util::SupportedSessionProtocolVersion );
+                break;
+            case Util::SessionProtocolCompat::Invalid:
+                spdlog::warn(
+                    "Agent {} sent invalid session protocol version {:?}",
+                    Agent.Name,
+                    Agent.ProtocolVersion.toStdString() );
+                break;
+            default:
+                break;
+            }
+
             if ( Agent.Marked == "true" )
             {
                 Agent.Marked = "Alive";

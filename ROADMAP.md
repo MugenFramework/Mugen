@@ -249,22 +249,22 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 - [x] **Core operator commands v1** (first slice) - shared vocabulary doc; lean Demon built-in `whoami`; Tengu session-sync `whoami` unchanged; SA extended `whoami-all` in Modules
 - [x] **Client help UX** (first slice) - Demon `help` sections Core / Platform / Modules; Tengu help labels + core line; `MUGEN_MODULES` tree auto-load
 - [x] **Modules repo partition** - all packs under `demon/` and `tengu/`; `shared/template` for authoring (MugenFramework/Modules `main`)
-- [ ] **Protocol version field** - sent on new session; compatibility checks still TODO
-- [ ] **External agent SDK (MVP)** - documented wire format + reference skeleton (Talon/Karasu as examples)
-- [ ] **Demon protocol document** - stable framing for maintainers; not a full reimplementation in v0.3
+- [x] **Protocol version field** - sent on new session; client + teamserver compatibility classification (`protocol_version.go`, Qt warn on newer wire)
+- [x] **External agent SDK (MVP)** - [`docs/architecture/external-agent-sdk.md`](docs/architecture/external-agent-sdk.md)
+- [x] **Demon protocol document** - [`docs/architecture/demon-protocol.md`](docs/architecture/demon-protocol.md)
 
 **Task / execution / event model** (extends v0.2 task statuses)
 
 - [ ] **Task vs execution vs event** - separate operator request, agent run, and telemetry lines
-- [ ] **Idempotent task completion** - duplicate agent responses after reconnect must not double-apply results
-- [ ] **Operator attribution on tasks** - who created each task (ties to UX tier)
+- [x] **Idempotent task completion** - terminal tasks ignore duplicate console output (`TaskIsTerminal`, `noteTaskConsole` guard)
+- [x] **Operator attribution on tasks** - `Operator` on `TS_TaskHistory`, Tasks widget + broadcasts (v0.2+)
 - [ ] **Server timestamps** - authoritative task times; agent time where available
 - [ ] **Retention** - task history kept when agent row is removed (policy + storage)
 
 **Teamserver structure** (incremental refactors, tests required)
 
 - [ ] **Event log direction** - append-only operational events vs mutable session view (design note first)
-- [ ] **Havoc inheritance map** - what remains upstream-shaped; no wholesale rewrite until Phase 1 green
+- [x] **Havoc inheritance map** - [`docs/architecture/havoc-inheritance-map.md`](docs/architecture/havoc-inheritance-map.md)
 
 ---
 

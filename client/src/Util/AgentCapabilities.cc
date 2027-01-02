@@ -46,6 +46,28 @@ namespace MugenNamespace::Util
         return { QString::fromUtf8( AgentCap::Console ) };
     }
 
+    SessionProtocolCompat CheckSessionProtocolVersion( const QString& wire )
+    {
+        const auto trimmed = wire.trimmed();
+        if ( trimmed.isEmpty() )
+            return SessionProtocolCompat::Legacy;
+
+        const auto supported = QString::fromUtf8( SupportedSessionProtocolVersion );
+        if ( trimmed == supported )
+            return SessionProtocolCompat::Supported;
+
+        bool okAgent = false;
+        bool okClient = false;
+        const int agentVer = trimmed.toInt( &okAgent );
+        const int clientVer = QString::fromUtf8( SupportedSessionProtocolVersion ).toInt( &okClient );
+        if ( ! okAgent || ! okClient )
+            return SessionProtocolCompat::Invalid;
+
+        if ( agentVer == clientVer || agentVer < clientVer )
+            return SessionProtocolCompat::Supported;
+        return SessionProtocolCompat::NewerThanClient;
+    }
+
     void ApplySessionCapabilities( SessionItem& session,
                                    const QString& agentKindWire,
                                    const QString& capabilitiesWire )
