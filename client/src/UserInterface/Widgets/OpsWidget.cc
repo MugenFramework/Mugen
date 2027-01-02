@@ -48,6 +48,7 @@ void OpsWidget::setupUi()
     navLayout->addWidget( addNavButton( "downloads",    "Downloads" ) );
     navLayout->addWidget( addNavButton( "resources",    "Resources" ) );
     navLayout->addWidget( addNavButton( "tasks",        "Tasks" ) );
+    navLayout->addWidget( addNavButton( "timeline",     "Timeline" ) );
     navLayout->addWidget( addNavButton( "networking",   "Networking" ) );
     navLayout->addStretch();
 

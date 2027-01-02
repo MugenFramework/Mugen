@@ -87,6 +87,19 @@ func (db *DB) init() error {
 		return err
 	}
 
+	_, err = db.db.Exec(`CREATE TABLE "TS_OperatorEvent" (
+		"EventID" INTEGER PRIMARY KEY AUTOINCREMENT,
+		"AtUTC" text NOT NULL,
+		"Operator" text DEFAULT '',
+		"Kind" text NOT NULL,
+		"AgentID" text DEFAULT '',
+		"Detail" text DEFAULT ''
+	);`)
+	if err != nil {
+		return err
+	}
+	_, _ = db.db.Exec(`CREATE INDEX idx_operator_event_agent ON TS_OperatorEvent(AgentID)`)
+
 	db.ensureMetaTable()
 	return db.setSchemaVersion(SchemaVersionCurrent)
 }

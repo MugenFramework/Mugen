@@ -520,6 +520,7 @@ func (t *Teamserver) TaskRecord(taskID, agentID, agentType, operator, commandLin
 	}
 	ts := db.TaskServerTimeUTC()
 	_ = t.DB.TaskAdd(taskID, agentID, agentType, operator, commandLine, ts)
+	t.emitTaskCreateEvent(operator, taskID, agentID, commandLine)
 	t.broadcastTask(taskID)
 }
 

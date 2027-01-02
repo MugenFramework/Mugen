@@ -142,6 +142,7 @@ namespace MugenNamespace
             class NetworkingWidget;
             class ResourceManagerWidget;
             class TasksWidget;
+            class TimelineWidget;
             class CallbacksWidget;
             class OpsWidget;
         }

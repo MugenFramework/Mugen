@@ -106,6 +106,11 @@ const int Util::Packager::TaskHistory::Update       = 0x5;
 const int Util::Packager::TaskHistory::ListAll      = 0x6;
 const int Util::Packager::TaskHistory::Snapshot     = 0x7;
 
+const int Util::Packager::OperatorTimeline::Type     = 0xD;
+const int Util::Packager::OperatorTimeline::List     = 0x1;
+const int Util::Packager::OperatorTimeline::Snapshot = 0x2;
+const int Util::Packager::OperatorTimeline::Append   = 0x3;
+
 const int Util::Packager::Loot::Type                = 0xC;
 const int Util::Packager::Loot::Add                 = 0x1;
 const int Util::Packager::Loot::Download            = 0x2;
@@ -205,6 +210,9 @@ auto Packager::DispatchPackage( Util::Packager::PPackage Package ) -> bool
 
         case Util::Packager::TaskHistory::Type:
             return DispatchTaskHistory( Package );
+
+        case Util::Packager::OperatorTimeline::Type:
+            return DispatchOperatorTimeline( Package );
 
         case Util::Packager::Loot::Type:
             return DispatchLoot( Package );
@@ -1352,6 +1360,30 @@ bool Packager::DispatchTaskHistory( Util::Packager::PPackage Package )
     return true;
 }
 
+bool Packager::DispatchOperatorTimeline( Util::Packager::PPackage Package )
+{
+    auto tab = MugenX::Teamserver.TabSession;
+    if ( !tab || !tab->TimelineView )
+        return true;
+
+    switch ( Package->Body.SubEvent )
+    {
+    case Util::Packager::OperatorTimeline::Snapshot:
+        tab->TimelineView->LoadSnapshot( QString( Package->Body.Info[ "Events" ].c_str() ) );
+        break;
+    case Util::Packager::OperatorTimeline::Append:
+    {
+        auto doc = QJsonDocument::fromJson( QString( Package->Body.Info[ "Event" ].c_str() ).toUtf8() );
+        if ( doc.isObject() )
+            tab->TimelineView->AppendEvent( doc.object() );
+        break;
+    }
+    default:
+        break;
+    }
+    return true;
+}
+
 bool Packager::DispatchLoot( Util::Packager::PPackage Package )
 {
     auto tab = MugenX::Teamserver.TabSession;
@@ -1430,5 +1462,16 @@ auto NewPackageTaskHistory( const QString& TeamserverName, Util::Packager::Body_
     };
     Package->Head   = Head;
     Package->Body   = Body;
+    MugenX::Connector->SendPackage( Package );
+}
+
+auto NewPackageOperatorTimeline( const QString& TeamserverName, Util::Packager::Body_t Body ) -> void
+{
+    auto Package = new Util::Packager::Package;
+    auto Head    = Util::Packager::Head_t {
+        .Event = Util::Packager::OperatorTimeline::Type,
+    };
+    Package->Head = Head;
+    Package->Body = Body;
     MugenX::Connector->SendPackage( Package );
 }
