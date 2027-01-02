@@ -737,14 +737,14 @@ bool Packager::DispatchSession( Util::Packager::PPackage Package )
             case Util::SessionProtocolCompat::NewerThanClient:
                 spdlog::warn(
                     "Agent {} session protocol version {} is newer than client support ({}); menus may be incomplete",
-                    Agent.Name,
+                    Agent.Name.toStdString(),
                     Agent.ProtocolVersion.toStdString(),
                     Util::SupportedSessionProtocolVersion );
                 break;
             case Util::SessionProtocolCompat::Invalid:
                 spdlog::warn(
-                    "Agent {} sent invalid session protocol version {:?}",
-                    Agent.Name,
+                    "Agent {} sent invalid session protocol version {}",
+                    Agent.Name.toStdString(),
                     Agent.ProtocolVersion.toStdString() );
                 break;
             default:
