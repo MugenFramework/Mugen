@@ -17,6 +17,8 @@ On `DatabaseNew` when the file already exists:
 
 **v2:** `TS_TaskHistory.JobWire` — serialized operator job for queue replay after restart.
 
+**v3:** `TS_OperatorEvent` — append-only operator timeline (login, task create, mark dead).
+
 Re-opening an up-to-date DB does **not** create another backup.
 
 ## Manual backup (recommended before upgrades)

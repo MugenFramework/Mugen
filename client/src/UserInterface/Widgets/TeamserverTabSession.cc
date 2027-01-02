@@ -1317,6 +1317,8 @@ void UserInterface::Widgets::TeamserverTabSession::OpenOps( const QString& page 
             }
             if ( id == "tasks" && TasksView )
                 TasksView->RequestSnapshot();
+            else if ( id == "timeline" && TimelineView )
+                TimelineView->RequestSnapshot();
             else if ( id == "networking" && NetworkingView )
                 NetworkingView->Refresh();
             else if ( id == "callbacks" && CallbacksView )
@@ -1350,6 +1352,13 @@ void UserInterface::Widgets::TeamserverTabSession::OpenOps( const QString& page 
         TasksView->setupUi( new QWidget );
     }
     OpsHub->Attach( "tasks", TasksView->TasksView );
+
+    if ( TimelineView == nullptr ) {
+        TimelineView = new Widgets::TimelineWidget;
+        TimelineView->TeamserverName = MugenX::Teamserver.Name;
+        TimelineView->setupUi( new QWidget );
+    }
+    OpsHub->Attach( "timeline", TimelineView->TimelineView );
 
     if ( NetworkingView == nullptr ) {
         NetworkingView = new Widgets::NetworkingWidget;

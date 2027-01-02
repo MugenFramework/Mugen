@@ -270,9 +270,9 @@ Tengu docs describe ChaCha20 with 12-byte nonces; **stream encryption alone is n
 
 ### Phase 3 - Operator experience (v0.3.1+ / v0.4)
 
-- [ ] **Operator presence and attribution** in shared consoles
-- [ ] **Global and per-agent timeline** - agents, tasks, errors, operator actions, filters
-- [ ] **Workspace / engagement** - scope notes, tags, resources, operators per engagement (design)
+- [x] **Operator presence and attribution** in shared consoles - `Operator` on Demon/Tengu console JSON; teamserver chat login/logout
+- [x] **Global and per-agent timeline** - `TS_OperatorEvent` (schema v3), Ops → Timeline, packager `0xD`
+- [x] **Workspace / engagement** - [`docs/architecture/workspace-engagement.md`](docs/architecture/workspace-engagement.md) (design)
 - [ ] **Sidebar navigation** - Sessions, Ops, Resources, Scripts
 - [ ] **Smarter session graph** - distinguish confirmed vs observed topology (longer horizon)
 

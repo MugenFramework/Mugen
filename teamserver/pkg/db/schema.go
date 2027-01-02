@@ -11,7 +11,7 @@ import (
 )
 
 // SchemaVersionCurrent is bumped when migrations change on-disk layout.
-const SchemaVersionCurrent = 2
+const SchemaVersionCurrent = 3
 
 const schemaMetaKey = "schema_version"
 
@@ -70,6 +70,13 @@ func (db *DB) runMigrations() error {
 		}
 		v = 2
 	}
+	if v < 3 {
+		db.migrateToV3()
+		if err := db.setSchemaVersion(3); err != nil {
+			return err
+		}
+		v = 3
+	}
 	if v < SchemaVersionCurrent {
 		return fmt.Errorf("schema version %d < current %d but no migration defined", v, SchemaVersionCurrent)
 	}
@@ -124,4 +131,16 @@ func (db *DB) migrateToV1() {
 
 func (db *DB) migrateToV2() {
 	db.db.Exec(`ALTER TABLE TS_TaskHistory ADD COLUMN "JobWire" text DEFAULT ''`)
+}
+
+func (db *DB) migrateToV3() {
+	db.db.Exec(`CREATE TABLE IF NOT EXISTS "TS_OperatorEvent" (
+		"EventID" INTEGER PRIMARY KEY AUTOINCREMENT,
+		"AtUTC" text NOT NULL,
+		"Operator" text DEFAULT '',
+		"Kind" text NOT NULL,
+		"AgentID" text DEFAULT '',
+		"Detail" text DEFAULT ''
+	)`)
+	db.db.Exec(`CREATE INDEX IF NOT EXISTS idx_operator_event_agent ON TS_OperatorEvent(AgentID)`)
 }

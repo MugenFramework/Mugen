@@ -741,6 +741,7 @@ func (t *Teamserver) handleRequest(id string) {
 	packageNewUser := events.ChatLog.NewUserConnected(client.Username)
 	t.EventAppend(packageNewUser)
 	t.EventBroadcast(id, packageNewUser)
+	t.emitOperatorEvent(client.Username, db.OpEventLogin, "", "")
 
 	t.SendAllPackagesToNewClient(id)
 
@@ -756,6 +757,7 @@ func (t *Teamserver) handleRequest(id string) {
 			if websocket.IsCloseError(err, websocket.CloseAbnormalClosure) {
 				logger.Warn("User <" + colors.Blue(client.Username) + "> " + colors.Red("Disconnected"))
 
+				t.emitOperatorEvent(client.Username, db.OpEventLogout, "", "")
 				t.EventAppend(events.ChatLog.UserDisconnected(client.Username))
 				t.RemoveClient(id)
 
@@ -769,6 +771,7 @@ func (t *Teamserver) handleRequest(id string) {
 				logger.Error("Socket Error:", err.Error())
 			}
 
+			t.emitOperatorEvent(client.Username, db.OpEventLogout, "", "")
 			t.EventAppend(events.ChatLog.UserDisconnected(client.Username))
 			t.RemoveClient(id)
 

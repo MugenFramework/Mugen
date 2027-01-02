@@ -140,6 +140,13 @@ type (
 			Snapshot   int
 		}
 
+		OperatorTimeline struct {
+			Type     int
+			List     int
+			Snapshot int
+			Append   int
+		}
+
 		Loot struct {
 			Type     int
 			Add      int
@@ -315,6 +322,13 @@ var Type = Types{
 		ListAll    int
 		Snapshot   int
 	}{Type: 0xB, List: 0x1, SetComment: 0x2, Delete: 0x3, Sync: 0x4, Update: 0x5, ListAll: 0x6, Snapshot: 0x7},
+
+	OperatorTimeline: struct {
+		Type     int
+		List     int
+		Snapshot int
+		Append   int
+	}{Type: 0xD, List: 0x1, Snapshot: 0x2, Append: 0x3},
 
 	Loot: struct {
 		Type     int

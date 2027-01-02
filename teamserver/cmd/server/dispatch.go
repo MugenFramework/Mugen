@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"Mugen/pkg/agent"
+	"Mugen/pkg/db"
 	"Mugen/pkg/common/builder"
 	"Mugen/pkg/common/resources"
 	"Mugen/pkg/events"
@@ -37,6 +38,9 @@ func (t *Teamserver) DispatchEvent(pk packager.Package) {
 
 						if val, ok := pk.Body.Info["Marked"]; ok {
 							if val == "Dead" {
+								if aid, ok := AgentID.(string); ok {
+									t.emitOperatorEvent(pk.Head.User, db.OpEventAgentDead, aid, "operator_mark_dead")
+								}
 								t.Died(t.Agents.Agents[i])
 							} else if val == "Alive" {
 								t.Agents.Agents[i].Active = true
@@ -171,9 +175,13 @@ func (t *Teamserver) DispatchEvent(pk packager.Package) {
 					if t.Agents.Agents[i].Info.MagicValue == agent.DEMON_MAGIC_VALUE {
 
 						var (
-							Message = new(map[string]string)
-							taskID  string
-							Console = func(AgentID string, Message map[string]string) {
+							Message  = new(map[string]string)
+							taskID   string
+							operator = pk.Head.User
+							Console  = func(AgentID string, Message map[string]string) {
+								if operator != "" {
+									Message["Operator"] = operator
+								}
 								var (
 									out, _ = json.Marshal(Message)
 									outPk  = events.Demons.DemonOutput(DemonID, agent.MUGEN_CONSOLE_MESSAGE, string(out))
@@ -1378,6 +1386,25 @@ func (t *Teamserver) DispatchEvent(pk packager.Package) {
 				return
 			}
 			t.DB.TaskDelete(taskID)
+		}
+
+	case packager.Type.OperatorTimeline.Type:
+
+		switch pk.Body.SubEvent {
+
+		case packager.Type.OperatorTimeline.List:
+			agentID, _ := pk.Body.Info["AgentID"].(string)
+			limit := 500
+			if raw, ok := pk.Body.Info["Limit"].(string); ok {
+				if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+					limit = n
+				}
+			}
+			if n, ok := pk.Body.Info["Limit"].(float64); ok && int(n) > 0 {
+				limit = int(n)
+			}
+			timelineRows := t.DB.OperatorEventList(limit, agentID)
+			t.EventBroadcast("", events.OperatorTimeline.Snapshot(timelineRows))
 		}
 
 	case packager.Type.Loot.Type:

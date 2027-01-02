@@ -121,6 +121,14 @@ namespace MugenNamespace::Util::Packager
         extern const int Snapshot;
     }
 
+    namespace OperatorTimeline
+    {
+        extern const int Type;
+        extern const int List;
+        extern const int Snapshot;
+        extern const int Append;
+    }
+
     namespace Loot
     {
         extern const int Type;
@@ -132,8 +140,9 @@ namespace MugenNamespace::Util::Packager
 
 auto NewPackageCommand(     const QString& Teamserver, Util::Packager::Body_t Body ) -> void;
 auto NewPackageResource(    const QString& Teamserver, Util::Packager::Body_t Body ) -> void;
-auto NewPackageTaskHistory( const QString& Teamserver, Util::Packager::Body_t Body ) -> void;
-auto NewPackageLoot(        const QString& Teamserver, Util::Packager::Body_t Body ) -> void;
+auto NewPackageTaskHistory(      const QString& Teamserver, Util::Packager::Body_t Body ) -> void;
+auto NewPackageOperatorTimeline( const QString& Teamserver, Util::Packager::Body_t Body ) -> void;
+auto NewPackageLoot(             const QString& Teamserver, Util::Packager::Body_t Body ) -> void;
 
 class MugenSpace::Packager
 {
@@ -155,8 +164,9 @@ public:
     bool DispatchService( Util::Packager::PPackage Package );
     bool DispatchTeamserver( Util::Packager::PPackage Package );
     bool DispatchResource(    Util::Packager::PPackage Package );
-    bool DispatchTaskHistory( Util::Packager::PPackage Package );
-    bool DispatchLoot(        Util::Packager::PPackage Package );
+    bool DispatchTaskHistory(      Util::Packager::PPackage Package );
+    bool DispatchOperatorTimeline( Util::Packager::PPackage Package );
+    bool DispatchLoot(             Util::Packager::PPackage Package );
 };
 
 #endif //MUGEN_PACKAGER_H
