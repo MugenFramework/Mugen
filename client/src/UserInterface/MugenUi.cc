@@ -14,7 +14,6 @@
 #include <UserInterface/Widgets/LootWidget.h>
 #include <UserInterface/Widgets/ResourceManagerWidget.hpp>
 #include <UserInterface/Widgets/TasksWidget.hpp>
-#include <UserInterface/Widgets/DashboardWidget.hpp>
 
 #include <Util/ColorText.h>
 
@@ -94,9 +93,6 @@ void MugenNamespace::UserInterface::MugenUi::setupUi(QMainWindow *Window)
 
     actionSessionsGraph = new QAction( MugenWindow );
     actionSessionsGraph->setObjectName( QString::fromUtf8( "actionSessionsGraph" ) );
-
-    actionDashboard = new QAction( MugenWindow );
-    actionDashboard->setObjectName( QString::fromUtf8( "actionDashboard" ) );
 
     actionLogs = new QAction( MugenWindow );
     actionLogs->setObjectName( QString::fromUtf8( "actionLogs" ) );
@@ -205,7 +201,6 @@ void MugenNamespace::UserInterface::MugenUi::setupUi(QMainWindow *Window)
     menuView->addAction( actionListeners );
     menuView->addSeparator();
     menuView->addAction( MenuSession->menuAction() );
-    menuView->addAction( actionDashboard );
     menuView->addSeparator();
     menuView->addAction( actionChat );
     menuView->addAction( actionLoot );
@@ -264,8 +259,6 @@ void MugenNamespace::UserInterface::MugenUi::OneSecondTick()
 {
     auto tab = MugenX::Teamserver.TabSession;
     if ( !tab ) return;
-    if ( tab->Dashboard )
-        tab->Dashboard->Refresh();
     if ( tab->TasksView )
         tab->TasksView->RefreshDurations();
 }
@@ -459,7 +452,6 @@ void MugenNamespace::UserInterface::MugenUi::retranslateUi(QMainWindow* Window )
     actionListeners->setText( "Listeners" );
     actionSessionsTable->setText( "Table" );
     actionSessionsGraph->setText( "Graph" );
-    actionDashboard->setText( "Dashboard" );
     actionLogs->setText( "Event Viewer" );
     actionLoot->setText( "Ops" );
     menuMugen->setTitle( "Mugen" );
@@ -563,18 +555,6 @@ void MugenNamespace::UserInterface::MugenUi::ConnectEvents()
 
     QMainWindow::connect( actionSessionsGraph, &QAction::triggered, this, [&]() {
         MugenX::Teamserver.TabSession->MainViewWidget->setCurrentIndex( 1 );
-    } );
-
-    QMainWindow::connect( actionDashboard, &QAction::triggered, this, [&]() {
-        auto tab = MugenX::Teamserver.TabSession;
-        if ( !tab || !tab->Dashboard ) return;
-        int idx = tab->tabWidget->indexOf( tab->Dashboard );
-        if ( idx >= 0 ) {
-            tab->tabWidget->setCurrentIndex( idx );
-        } else {
-            tab->NewWidgetTab( tab->Dashboard, "Dashboard" );
-        }
-        tab->Dashboard->Refresh();
     } );
 
     QMainWindow::connect( actionLogs, &QAction::triggered, this, [&]() {

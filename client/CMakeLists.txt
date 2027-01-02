@@ -112,7 +112,6 @@ set( MUGEN_INCLUDE
         include/UserInterface/Widgets/FileBrowser.hpp
         include/UserInterface/Widgets/Teamserver.hpp
         include/UserInterface/Widgets/Store.hpp
-        include/UserInterface/Widgets/DashboardWidget.hpp
         include/UserInterface/Widgets/NetworkingWidget.hpp
         include/UserInterface/Widgets/ResourceManagerWidget.hpp
         include/UserInterface/Widgets/TasksWidget.hpp
@@ -151,7 +150,6 @@ set(
         src/UserInterface/Widgets/Teamserver.cc
         src/UserInterface/Widgets/Store.cc
         src/UserInterface/Widgets/ProcessList.cc
-        src/UserInterface/Widgets/DashboardWidget.cc
         src/UserInterface/Widgets/NetworkingWidget.cc
         src/UserInterface/Widgets/ResourceManagerWidget.cc
         src/UserInterface/Widgets/TasksWidget.cc

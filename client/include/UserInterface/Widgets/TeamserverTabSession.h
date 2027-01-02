@@ -15,7 +15,6 @@
 #include <UserInterface/Widgets/CallbacksWidget.hpp>
 #include <UserInterface/Widgets/OpsWidget.hpp>
 
-class DashboardWidget;
 #include <UserInterface/Widgets/Store.hpp>
 #include <UserInterface/Widgets/SplitConsoleWidget.hpp>
 
@@ -46,7 +45,6 @@ public:
     class Store*                      Store               = {};
     Widgets::SessionTable*            SessionTableWidget  = {};
     GraphWidget*                      SessionGraphWidget  = {};
-    DashboardWidget*                  Dashboard           = {};
     Widgets::ListenersTable*          ListenerTableWidget = {};
     Widgets::NetworkingWidget*        NetworkingView      = {};
     Widgets::ResourceManagerWidget*   ResourceManager     = {};

@@ -3,7 +3,6 @@
 #include <UserInterface/Widgets/TeamserverTabSession.h>
 #include <UserInterface/Widgets/SessionTable.hpp>
 #include <UserInterface/Widgets/SessionGraph.hpp>
-#include <UserInterface/Widgets/DashboardWidget.hpp>
 #include <UserInterface/Widgets/TeamserverTabSession.h>
 #include <UserInterface/Widgets/DemonInteracted.h>
 #include <UserInterface/Widgets/ProcessList.hpp>
@@ -133,9 +132,6 @@ void MugenNamespace::UserInterface::Widgets::TeamserverTabSession::setupUi( QWid
     tabWidget->setMovable( false );
 
     LootWidget = new ::LootWidget;
-
-    Dashboard = new DashboardWidget();
-    NewWidgetTab( Dashboard, "Dashboard" );
 
     NewWidgetTab( SmallAppWidgets->EventViewer->EventViewer, "Event Viewer" );
 
