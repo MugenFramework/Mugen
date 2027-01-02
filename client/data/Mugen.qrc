@@ -12,6 +12,35 @@
         <file alias="FileBrowserHardDisk">../data/img/FileBrowser/HardDisk.png</file>
 
         <file alias="DeadWhite">../data/img/DeadWhite.png</file>
+        <file alias="users">../data/img/users.png</file>
+
+        <file alias="menu/view.png">../data/icons/menu/view.png</file>
+        <file alias="menu/attack.png">../data/icons/menu/attack.png</file>
+        <file alias="menu/scripts.png">../data/icons/menu/scripts.png</file>
+        <file alias="menu/theme.png">../data/icons/menu/theme.png</file>
+        <file alias="menu/help.png">../data/icons/menu/help.png</file>
+        <file alias="menu/new-client.png">../data/icons/menu/new-client.png</file>
+        <file alias="menu/disconnect.png">../data/icons/menu/disconnect.png</file>
+        <file alias="menu/exit.png">../data/icons/menu/exit.png</file>
+        <file alias="menu/listeners.png">../data/icons/menu/listeners.png</file>
+        <file alias="menu/sessions.png">../data/icons/menu/sessions.png</file>
+        <file alias="menu/table.png">../data/icons/menu/table.png</file>
+        <file alias="menu/graph.png">../data/icons/menu/graph.png</file>
+        <file alias="menu/chat.png">../data/icons/menu/chat.png</file>
+        <file alias="menu/ops.png">../data/icons/menu/ops.png</file>
+        <file alias="menu/logs.png">../data/icons/menu/logs.png</file>
+        <file alias="menu/server.png">../data/icons/menu/server.png</file>
+        <file alias="menu/payload.png">../data/icons/menu/payload.png</file>
+        <file alias="menu/extensions.png">../data/icons/menu/extensions.png</file>
+        <file alias="menu/script-manager.png">../data/icons/menu/script-manager.png</file>
+        <file alias="menu/console.png">../data/icons/menu/console.png</file>
+        <file alias="menu/about.png">../data/icons/menu/about.png</file>
+        <file alias="menu/book.png">../data/icons/menu/book.png</file>
+        <file alias="menu/api.png">../data/icons/menu/api.png</file>
+        <file alias="menu/github.png">../data/icons/menu/github.png</file>
+        <file alias="menu/settings.png">../data/icons/menu/settings.png</file>
+        <file alias="menu/theme-mugen.png">../data/icons/menu/theme-mugen.png</file>
+        <file alias="menu/theme-havoc.png">../data/icons/menu/theme-havoc.png</file>
 
     </qresource>
 

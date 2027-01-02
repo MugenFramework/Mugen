@@ -75,18 +75,7 @@ void MugenNamespace::UserInterface::Widgets::TeamserverTabSession::setupUi( QWid
     gridLayout->setObjectName(QString::fromUtf8("gridLayout"));
     gridLayout->setContentsMargins(0, 0, 0, 0);
 
-    auto* bodyWidget = new QWidget( PageWidget );
-    auto* bodyLayout = new QHBoxLayout( bodyWidget );
-    bodyLayout->setContentsMargins( 0, 0, 0, 0 );
-    bodyLayout->setSpacing( 0 );
-
-    NavSidebar = new NavSidebarWidget( bodyWidget );
-    NavSidebar->setupUi();
-    QObject::connect( NavSidebar, &NavSidebarWidget::navigated, this, [this]( const QString& id ) {
-        NavigateSidebar( id );
-    } );
-
-    splitter_TopBot = new QSplitter(bodyWidget);
+    splitter_TopBot = new QSplitter(PageWidget);
     splitter_TopBot->setOrientation(Qt::Vertical);
     splitter_TopBot->setContentsMargins(0, 0, 0, 0);
 
@@ -133,9 +122,7 @@ void MugenNamespace::UserInterface::Widgets::TeamserverTabSession::setupUi( QWid
     tabWidget->setObjectName( QString::fromUtf8( "tabWidget" ) );
     splitter_TopBot->addWidget( tabWidget );
 
-    bodyLayout->addWidget( NavSidebar );
-    bodyLayout->addWidget( splitter_TopBot, 1 );
-    gridLayout->addWidget( bodyWidget, 0, 0, 1, 1 );
+    gridLayout->addWidget(splitter_TopBot, 0, 0, 1, 1);
 
     TeamserverChat = new UserInterface::Widgets::Chat;
     TeamserverChat->TeamserverName = MugenX::Teamserver.Name;
@@ -1310,40 +1297,6 @@ void UserInterface::Widgets::TeamserverTabSession::OpenPayloadBuilder()
     PayloadDialog->Start();
 }
 
-void UserInterface::Widgets::TeamserverTabSession::OpenScripts()
-{
-    if ( ScriptManagerWidget == nullptr ) {
-        ScriptManagerWidget = new Widgets::ScriptManager;
-        ScriptManagerWidget->SetupUi( new QWidget );
-    }
-    NewBottomTab( ScriptManagerWidget->ScriptManagerWidget, "Scripts" );
-}
-
-void UserInterface::Widgets::TeamserverTabSession::NavigateSidebar( const QString& id )
-{
-    if ( NavSidebar )
-        NavSidebar->setActive( id );
-
-    if ( id == QLatin1String( "sessions" ) ) {
-        if ( MainViewWidget )
-            MainViewWidget->setCurrentIndex( 0 );
-        if ( SessionTableWidget )
-            SessionTableWidget->setFocus();
-        return;
-    }
-    if ( id == QLatin1String( "ops" ) ) {
-        OpenOps( QStringLiteral( "callbacks" ) );
-        return;
-    }
-    if ( id == QLatin1String( "resources" ) ) {
-        OpenOps( QStringLiteral( "resources" ) );
-        return;
-    }
-    if ( id == QLatin1String( "scripts" ) ) {
-        OpenScripts();
-    }
-}
-
 void UserInterface::Widgets::TeamserverTabSession::OpenOps( const QString& page )
 {
     if ( OpsHub == nullptr ) {
@@ -1412,10 +1365,6 @@ void UserInterface::Widgets::TeamserverTabSession::OpenOps( const QString& page 
     OpsHub->Attach( "networking", NetworkingView->NetworkingView );
 
     OpsHub->SetPage( page );
-    if ( NavSidebar && page == QLatin1String( "resources" ) )
-        NavSidebar->setActive( QStringLiteral( "resources" ) );
-    else if ( NavSidebar )
-        NavSidebar->setActive( QStringLiteral( "ops" ) );
 
     int idx = tabWidget->indexOf( OpsHub );
     if ( idx >= 0 )

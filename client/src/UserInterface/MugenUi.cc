@@ -5,6 +5,7 @@
 #include <Mugen/PythonApi/PythonApi.h>
 
 #include <UserInterface/MugenUI.hpp>
+#include <UserInterface/MenuIcons.hpp>
 #include <Mugen/Connector.hpp>
 #include <UserInterface/Widgets/DemonInteracted.h>
 #include <UserInterface/Widgets/TeamserverTabSession.h>
@@ -29,6 +30,51 @@
 #include <QFileInfo>
 
 using namespace MugenNamespace::MugenSpace;
+using MugenNamespace::UserInterface::ApplyMenuIcon;
+using MugenNamespace::UserInterface::ApplyMugenMenuLogo;
+
+namespace {
+
+void ApplyMainMenuIcons( MugenNamespace::UserInterface::MugenUi* ui )
+{
+    ApplyMugenMenuLogo( ui->menuMugen->menuAction() );
+    ApplyMenuIcon( ui->menuView->menuAction(), "view" );
+    ApplyMenuIcon( ui->menuAttack->menuAction(), "attack" );
+    ApplyMenuIcon( ui->menuScripts->menuAction(), "scripts" );
+    ApplyMenuIcon( ui->menuTheme->menuAction(), "theme" );
+    ApplyMenuIcon( ui->menuHelp->menuAction(), "help" );
+
+    ApplyMenuIcon( ui->MenuSession->menuAction(), "sessions" );
+
+    ApplyMenuIcon( ui->actionNew_Client, "new-client" );
+    ApplyMenuIcon( ui->actionDisconnect, "disconnect" );
+    ApplyMenuIcon( ui->actionExit, "exit" );
+
+    ApplyMenuIcon( ui->actionListeners, "listeners" );
+    ApplyMenuIcon( ui->actionSessionsTable, "table" );
+    ApplyMenuIcon( ui->actionSessionsGraph, "graph" );
+    ApplyMenuIcon( ui->actionChat, "chat" );
+    ApplyMenuIcon( ui->actionLoot, "ops" );
+    ApplyMenuIcon( ui->actionLogs, "logs" );
+    ApplyMenuIcon( ui->actionTeamserver, "server" );
+
+    ApplyMenuIcon( ui->actionGeneratePayload, "payload" );
+    ApplyMenuIcon( ui->actionStore, "extensions" );
+
+    ApplyMenuIcon( ui->actionLoad_Script, "script-manager" );
+    ApplyMenuIcon( ui->actionPythonConsole, "console" );
+
+    ApplyMenuIcon( ui->actionThemeMugen, "theme-mugen" );
+    ApplyMenuIcon( ui->actionThemeHavoc, "theme-havoc" );
+
+    ApplyMenuIcon( ui->actionAbout, "about" );
+    ApplyMenuIcon( ui->actionOpen_Help_Documentation, "book" );
+    ApplyMenuIcon( ui->actionOpen_API_Reference, "api" );
+    ApplyMenuIcon( ui->actionGithub_Repository, "github" );
+    ApplyMenuIcon( ui->actionPreferences, "settings" );
+}
+
+} // namespace
 
 void MugenNamespace::UserInterface::MugenUi::setupUi(QMainWindow *Window)
 {
@@ -49,7 +95,6 @@ void MugenNamespace::UserInterface::MugenUi::setupUi(QMainWindow *Window)
 
     actionPreferences = new QAction( MugenWindow );
     actionPreferences->setObjectName( QString::fromUtf8( "actionPreferences" ) );
-    actionPreferences->setIcon( QIcon( ":/icons/settings" ) );
     actionPreferences->setShortcut( QKeySequence( "Ctrl+Alt+s" ) );
 
     actionDisconnect = new QAction( MugenWindow );
@@ -189,6 +234,8 @@ void MugenNamespace::UserInterface::MugenUi::setupUi(QMainWindow *Window)
     menubar->addAction( menuScripts->menuAction() );
     menubar->addAction( menuTheme->menuAction() );
     menubar->addAction( menuHelp->menuAction() );
+
+    ApplyMainMenuIcons( this );
 
     menuMugen->addAction( actionNew_Client );
     menuMugen->addSeparator();
