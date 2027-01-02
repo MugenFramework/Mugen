@@ -19,3 +19,28 @@ QMenuBar::item:pressed {
     background: #1c1c28;
     color: #ff6b9d;
 }
+
+QMenu {
+    background-color: #111118;
+    color: #f0f0ee;
+    border: 1px solid #2a2a3f;
+    padding: 4px 0;
+}
+
+QMenu::item {
+    padding: 6px 28px 6px 12px;
+}
+
+QMenu::item:selected {
+    background: #2a2a3f;
+}
+
+QMenu::separator {
+    height: 1px;
+    background: #2a2a3f;
+    margin: 4px 8px;
+}
+
+QMenu::icon {
+    padding-left: 8px;
+}
