@@ -43,7 +43,17 @@ Future agents can override by sending explicit `Capabilities` on registration wi
 2. If `Capabilities` is missing or empty, the client infers from `MagicValue` (legacy teamservers).
 3. Session table and graph context menus use `Util::SessionHasCapability` and `Util::ContextMenuMatchesAgent`.
 
+## Protocol version compatibility
+
+- Teamserver always emits `ProtocolVersion` on `NewSession` (`teamserver/pkg/agent/capabilities.go`, currently `"1"`).
+- **Empty wire** (legacy): client infers capabilities from `MagicValue` only.
+- **Matching or lower numbered version**: supported; menus use wire capabilities when present.
+- **Higher numbered version**: client logs a warning (`CheckSessionProtocolVersion`); operator should upgrade the Qt client.
+- **Non-numeric garbage**: warning only; magic fallback still applies.
+
+Go classification: `SessionProtocolCompatClass` in `teamserver/pkg/agent/protocol_version.go`.
+
 ## Tests
 
-- Go: `go test ./pkg/agent -run Capabilities`
+- Go: `go test ./pkg/agent -run 'Capabilities|SessionProtocol'`
 - Manual: connect with a current teamserver; new check-ins should include the three fields; menus unchanged for Tengu/Demon.

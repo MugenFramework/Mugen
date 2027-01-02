@@ -12,9 +12,27 @@ func (db *DB) TaskAdd(taskID, agentID, agentType, operator, commandLine, timesta
 	return err
 }
 
+func (db *DB) TaskIsTerminal(taskID string) bool {
+	row := db.TaskGet(taskID)
+	if row == nil {
+		return false
+	}
+	switch row["Status"] {
+	case "completed", "error":
+		return true
+	default:
+		return false
+	}
+}
+
 func (db *DB) TaskAppendOutput(taskID, chunk string) error {
+	if chunk == "" || db.TaskIsTerminal(taskID) {
+		return nil
+	}
 	_, err := db.db.Exec(
-		`UPDATE TS_TaskHistory SET Output = Output || ? WHERE TaskID = ?`,
+		`UPDATE TS_TaskHistory SET Output = Output || ?
+		 WHERE TaskID = ?
+		   AND COALESCE(Status, '') NOT IN ('completed', 'error')`,
 		chunk, taskID,
 	)
 	return err
@@ -165,11 +183,11 @@ func (db *DB) TaskFailOpenForAgent(agentID, completedAt string) []string {
 			continue
 		}
 		taskID := row["TaskID"]
+		_ = db.TaskAppendOutput(taskID, taskDeadAgentNote)
 		if !db.TaskAdvanceStatus(taskID, "error", completedAt) {
 			continue
 		}
 		_ = db.TaskClearJobWire(taskID)
-		_ = db.TaskAppendOutput(taskID, taskDeadAgentNote)
 		updated = append(updated, taskID)
 	}
 	return updated
@@ -296,7 +314,8 @@ func StatusFromOutput(output map[string]string) string {
 		if strings.Contains(msg, "started ") {
 			return "processing"
 		}
-		return "completed"
+		// Progress / telemetry lines do not advance status (execution events).
+		return ""
 	default:
 		if output["Output"] != "" {
 			return "completed"

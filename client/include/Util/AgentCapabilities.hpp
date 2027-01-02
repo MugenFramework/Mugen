@@ -8,6 +8,17 @@
 
 namespace MugenNamespace::Util
 {
+    // Keep in sync with teamserver/pkg/agent/capabilities.go ProtocolVersion.
+    inline constexpr const char* SupportedSessionProtocolVersion = "1";
+
+    enum class SessionProtocolCompat
+    {
+        Legacy,
+        Supported,
+        NewerThanClient,
+        Invalid,
+    };
+
     namespace AgentCap
     {
         inline constexpr const char* Console           = "console";
@@ -21,6 +32,8 @@ namespace MugenNamespace::Util
     void ApplySessionCapabilities( SessionItem& session,
                                    const QString& agentKindWire,
                                    const QString& capabilitiesWire );
+
+    SessionProtocolCompat CheckSessionProtocolVersion( const QString& wire );
 
     QStringList CapabilitiesForSession( const SessionItem& session );
     bool SessionHasCapability( const SessionItem& session, const char* capability );

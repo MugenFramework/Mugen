@@ -225,7 +225,7 @@ func (t *Teamserver) failOpenTasksForAgent(ag *agent.Agent) {
 	if t.DB == nil || ag == nil {
 		return
 	}
-	now := time.Now().UTC().Format("02/01/2006 15:04:05")
+	now := db.TaskServerTimeUTC()
 	seen := make(map[string]struct{})
 	for _, id := range []string{ag.NameID, ag.DisplayID} {
 		if id == "" {
@@ -518,13 +518,13 @@ func (t *Teamserver) TaskRecord(taskID, agentID, agentType, operator, commandLin
 	if taskID == "" {
 		return
 	}
-	ts := time.Now().UTC().Format("02/01/2006 15:04:05")
+	ts := db.TaskServerTimeUTC()
 	_ = t.DB.TaskAdd(taskID, agentID, agentType, operator, commandLine, ts)
 	t.broadcastTask(taskID)
 }
 
 func (t *Teamserver) TaskMarkSent(jobs []agent.Job) {
-	now := time.Now().UTC().Format("02/01/2006 15:04:05")
+	now := db.TaskServerTimeUTC()
 	for _, job := range jobs {
 		if job.TaskID == "" || job.Command == agent.COMMAND_NOJOB {
 			continue
@@ -539,6 +539,9 @@ func (t *Teamserver) noteTaskConsole(taskID string, output map[string]string) {
 	if taskID == "" {
 		return
 	}
+	if t.DB.TaskIsTerminal(taskID) {
+		return
+	}
 	if chunk := taskOutputChunk(output); chunk != "" {
 		_ = t.DB.TaskAppendOutput(taskID, chunk)
 	}
@@ -546,7 +549,7 @@ func (t *Teamserver) noteTaskConsole(taskID string, output map[string]string) {
 	if status == "" {
 		return
 	}
-	now := time.Now().UTC().Format("02/01/2006 15:04:05")
+	now := db.TaskServerTimeUTC()
 	if t.DB.TaskAdvanceStatus(taskID, status, now) {
 		if status == "completed" || status == "error" {
 			_ = t.DB.TaskClearJobWire(taskID)
@@ -561,6 +564,9 @@ func (t *Teamserver) broadcastTask(taskID string) {
 		return
 	}
 	delete(row, "Output")
+	if row["Timestamp"] != "" && row["CreatedAt"] == "" {
+		row["CreatedAt"] = row["Timestamp"]
+	}
 	if alias := t.agentAlias(row["AgentID"]); alias != "" {
 		row["Alias"] = alias
 	}

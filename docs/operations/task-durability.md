@@ -24,6 +24,22 @@ Status transitions are monotonic in the DB layer (`TaskAdvanceStatus` in `pkg/db
 
 All operators read the same `TS_TaskHistory` rows. There is no per-operator task partition. Concurrent tasking to the same agent shares one `JobQueue`; roadmap item **concurrent session handling** covers lock review.
 
+## Time fields
+
+All task clocks are **teamserver UTC** (`db.TaskServerTimeUTC`, layout `dd/MM/yyyy HH:mm:ss`):
+
+| Column | When set |
+|--------|----------|
+| `Timestamp` | `TaskRecord` (operator queued) |
+| `SentAt` | First transition to `sent` |
+| `CompletedAt` | First transition to `completed` or `error` |
+
+WS broadcasts also expose `CreatedAt` as an alias of `Timestamp`. See [`task-execution-event.md`](../architecture/task-execution-event.md).
+
+## Retention
+
+Task rows survive agent removal; see [`task-retention.md`](task-retention.md).
+
 ## Gaps (Phase 1 roadmap)
 
 - Jobs queued **after** schema v2 persist a wire blob on `OnJobQueued` until the task reaches **completed** or **error** (not cleared at `sent`). **restoreQueuedJobs** reloads `queued` and rewinds `sent` rows that still have `JobWire` after restart. Tasks without `JobWire` remain history-only; duplicate delivery is possible if the agent already executed the job before crash.

@@ -80,6 +80,24 @@ func TestTaskFailOpenForAgent(t *testing.T) {
 	}
 }
 
+func TestTaskAppendOutput_skipsTerminal(t *testing.T) {
+	d, err := DatabaseNew(t.TempDir() + "/term.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const taskID = "t-done"
+	_ = d.TaskAdd(taskID, "a1", "Demon", "op", "cmd", "ts")
+	_ = d.TaskAppendOutput(taskID, "once\n")
+	_ = d.TaskAdvanceStatus(taskID, "completed", "ts2")
+	if err := d.TaskAppendOutput(taskID, "dup\n"); err != nil {
+		t.Fatal(err)
+	}
+	row := d.TaskGet(taskID)
+	if row["Output"] != "once\n" {
+		t.Fatalf("duplicate append after completed: %q", row["Output"])
+	}
+}
+
 func TestStatusFromOutput(t *testing.T) {
 	if got := StatusFromOutput(map[string]string{"Type": "Info", "Message": "Tasked agent to sleep"}); got != "" {
 		t.Fatalf("tasked ack: %q", got)
@@ -89,5 +107,23 @@ func TestStatusFromOutput(t *testing.T) {
 	}
 	if got := StatusFromOutput(map[string]string{"Type": "Good", "Message": "done"}); got != "completed" {
 		t.Fatalf("good: %q", got)
+	}
+	if got := StatusFromOutput(map[string]string{"Type": "Info", "Message": "50% complete"}); got != "" {
+		t.Fatalf("telemetry info should not change status: %q", got)
+	}
+}
+
+func TestTaskHistory_retainedWhenAgentRowRemoved(t *testing.T) {
+	d, err := DatabaseNew(t.TempDir() + "/retain.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const agentID = 0xdeadbeef
+	_ = d.TaskAdd("keep-me", "deadbeef", "Demon", "op", "dir", TaskServerTimeUTC())
+	if err := d.AgentRemove(agentID); err != nil {
+		t.Fatal(err)
+	}
+	if row := d.TaskGet("keep-me"); row == nil {
+		t.Fatal("task row should survive AgentRemove")
 	}
 }
