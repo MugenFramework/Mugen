@@ -11,8 +11,8 @@ QMenuBar::item {
 }
 
 QMenuBar::item:selected {
-    background: #ff6b9d22;
-    color: #ff6b9d;
+    background: #252538;
+    color: #f0f0ee;
 }
 
 QMenuBar::item:pressed {

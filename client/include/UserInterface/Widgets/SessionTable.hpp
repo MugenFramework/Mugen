@@ -61,6 +61,7 @@ public:
     void RemoveSessionRow( const QString& AgentID );
     void updateRow();
     void applyFilter( const QString& query );
+    void refreshThemeChrome();
 
 private:
     void saveColumnLayout();

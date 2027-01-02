@@ -30,6 +30,7 @@ public:
         };
     };
 
+    static void SetMugenTheme();
     static void SetDraculaDark();
     static void SetDraculaLight();
 

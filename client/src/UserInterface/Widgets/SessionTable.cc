@@ -22,6 +22,90 @@
 using namespace MugenNamespace::UserInterface::Widgets;
 using namespace MugenNamespace::Util;
 
+static QString sessionColumnHeaderMenuStyle()
+{
+    const auto& fg      = ColorText::Colors::Hex::Foreground;
+    const auto& panel   = ColorText::Colors::Hex::CurrentLine;
+    const auto& border  = ColorText::Colors::Hex::Comment;
+    const auto& accent  = ColorText::Colors::Hex::Pink;
+    const auto& surface = ColorText::Colors::Hex::Background;
+
+    return QString(
+        "QMenu { background:%1; color:%2; border:1px solid %3; padding:2px; }"
+        "QCheckBox { color:%2; background:transparent; padding:3px 8px; spacing:6px; }"
+        "QCheckBox:hover { color:%4; }"
+        "QCheckBox::indicator { width:13px; height:13px; border-radius:2px; }"
+        "QCheckBox::indicator:checked { background:%4; border:1px solid %4; }"
+        "QCheckBox::indicator:unchecked { background:%5; border:1px solid %3; }"
+    ).arg( panel, fg, border, accent, surface );
+}
+
+static QString sessionFilterBarStyle()
+{
+    const auto& fg     = ColorText::Colors::Hex::Foreground;
+    const auto& bg     = ColorText::Colors::Hex::Background;
+    const auto& border = ColorText::Colors::Hex::Comment;
+
+    return QString(
+        "QLineEdit { background: %1; color: %2; border: 1px solid %3; border-radius: 3px; padding: 0 6px; font-size: 11px; }"
+    ).arg( bg, fg, border );
+}
+
+static QString sessionActionsButtonStyle()
+{
+    const auto& fg      = ColorText::Colors::Hex::Foreground;
+    const auto& panel   = ColorText::Colors::Hex::CurrentLine;
+    const auto& border  = ColorText::Colors::Hex::Comment;
+    const auto& accent  = ColorText::Colors::Hex::Pink;
+
+    return QString(
+        "QPushButton {"
+        "    background:%1; color:%2; border:1px solid %3;"
+        "    border-radius:3px; font-size:11px; padding:0 6px;"
+        "}"
+        "QPushButton:hover { background:%3; border-color:%4; color:%4; }"
+        "QPushButton:pressed { background:%1; }"
+    ).arg( panel, fg, border, accent );
+}
+
+static QString sessionActionsMenuStyle()
+{
+    const auto& fg     = ColorText::Colors::Hex::Foreground;
+    const auto& panel  = ColorText::Colors::Hex::CurrentLine;
+    const auto& border = ColorText::Colors::Hex::Comment;
+    const auto& mute   = ColorText::Colors::Hex::Comment;
+
+    return QString(
+        "QMenu { background:%1; color:%2; border:1px solid %3; }"
+        "QMenu::separator { background:%3; }"
+        "QMenu::item:selected { background:%1; }"
+        "QMenu::item:disabled { color:%4; }"
+    ).arg( panel, fg, border, mute );
+}
+
+static QString sessionBulkDialogStyle()
+{
+    const auto& fg      = ColorText::Colors::Hex::Foreground;
+    const auto& bg      = ColorText::Colors::Hex::Background;
+    const auto& panel   = ColorText::Colors::Hex::CurrentLine;
+    const auto& border  = ColorText::Colors::Hex::Comment;
+    const auto& accent  = ColorText::Colors::Hex::Pink;
+
+    return QString(
+        "QDialog { background:%1; color:%2; }"
+        "QLabel { color:%2; font-size:11px; }"
+        "QCheckBox { color:%2; font-size:11px; spacing:6px; }"
+        "QCheckBox::indicator { width:13px; height:13px; border-radius:2px; }"
+        "QCheckBox::indicator:checked { background:%5; border:1px solid %5; }"
+        "QCheckBox::indicator:unchecked { background:%3; border:1px solid %4; }"
+        "QLineEdit { background:%1; color:%2; border:1px solid %4; border-radius:3px; padding:2px 6px; font-size:11px; }"
+        "QPushButton { background:%3; color:%2; border:1px solid %4; border-radius:3px; font-size:11px; padding:3px 14px; }"
+        "QPushButton:hover { background:%4; border-color:%5; color:%5; }"
+        "QPushButton#execBtn { background:%3; border-color:%5; color:%5; }"
+        "QPushButton#execBtn:hover { background:%4; }"
+    ).arg( bg, fg, panel, border, accent );
+}
+
 static QColor sessionAccentFromName( const QString& name )
 {
     if ( name.compare( "Red",    Qt::CaseInsensitive ) == 0 ) return QColor( ColorText::Colors::Hex::Red );
@@ -123,19 +207,10 @@ void MugenNamespace::UserInterface::Widgets::SessionTable::setupUi(QWidget *Form
 
     restoreColumnLayout();
 
-    auto colMenuStyle = QString(
-        "QMenu { background:#111118; color:#f0f0ee; border:1px solid #2a2a3f; padding:2px; }"
-        "QCheckBox { color:#f0f0ee; background:transparent; padding:3px 8px; spacing:6px; }"
-        "QCheckBox:hover { color:#ff6b9d; }"
-        "QCheckBox::indicator { width:13px; height:13px; border-radius:2px; }"
-        "QCheckBox::indicator:checked { background:#ff6b9d; border:1px solid #ff6b9d; }"
-        "QCheckBox::indicator:unchecked { background:#1a1a27; border:1px solid #44475a; }"
-    );
-
     connect( SessionTableWidget->horizontalHeader(), &QHeaderView::customContextMenuRequested,
-             this, [this, colMenuStyle]( const QPoint& pos ) {
+             this, [this]( const QPoint& pos ) {
         auto* menu = new QMenu( SessionTableWidget );
-        menu->setStyleSheet( colMenuStyle );
+        menu->setStyleSheet( sessionColumnHeaderMenuStyle() );
         for ( int i = 0; i < SessionTableWidget->columnCount(); i++ ) {
             auto* wa = new QWidgetAction( menu );
             auto* cb = new QCheckBox( SessionTableWidget->horizontalHeaderItem( i )->text(), menu );
@@ -166,33 +241,18 @@ void MugenNamespace::UserInterface::Widgets::SessionTable::setupUi(QWidget *Form
     FilterInput->setPlaceholderText( "Filter: type:tg  health:healthy  user:root  listener:C2  ip:10.0  (space = AND)" );
     FilterInput->setObjectName( "FilterInput" );
     FilterInput->setMaximumHeight( 24 );
-    FilterInput->setStyleSheet( "QLineEdit { background: #12121f; color: #f8f8f2; border: 1px solid #2a2d4a; border-radius: 3px; padding: 0 6px; font-size: 11px; }" );
     connect( FilterInput, &QLineEdit::textChanged, this, &MugenNamespace::UserInterface::Widgets::SessionTable::applyFilter );
 
     ActionsButton = new QPushButton( "Actions  ▾", filterRow );
     ActionsButton->setFixedSize( 90, 24 );
-    ActionsButton->setStyleSheet(
-        "QPushButton {"
-        "    background:#1a1a27; color:#f0f0ee; border:1px solid #2a2a3f;"
-        "    border-radius:3px; font-size:11px; padding:0 6px;"
-        "}"
-        "QPushButton:hover { background:#2a2a3f; border-color:#ff6b9d; color:#ff6b9d; }"
-        "QPushButton:pressed { background:#ff6b9d22; }"
-    );
-
     filterLayout->addWidget( FilterInput );
     filterLayout->addWidget( ActionsButton );
 
-    auto menuStyle = QString(
-        "QMenu { background:#111118; color:#f0f0ee; border:1px solid #2a2a3f; }"
-        "QMenu::separator { background:#2a2a3f; }"
-        "QMenu::item:selected { background:#2a2a3f; }"
-        "QMenu::item:disabled { color:#44475a; }"
-    );
+    refreshThemeChrome();
 
-    connect( ActionsButton, &QPushButton::clicked, this, [this, menuStyle]() {
+    connect( ActionsButton, &QPushButton::clicked, this, [this]() {
         auto* menu = new QMenu( ActionsButton );
-        menu->setStyleSheet( menuStyle );
+        menu->setStyleSheet( sessionActionsMenuStyle() );
 
         // ── Beacon Builder ────────────────────────────────────────────────
         auto* builderAct = menu->addAction( "Beacon Builder" );
@@ -210,24 +270,10 @@ void MugenNamespace::UserInterface::Widgets::SessionTable::setupUi(QWidget *Form
             }
             if ( liveSessions.isEmpty() ) return;
 
-            auto dlgStyle = QString(
-                "QDialog { background:#0a0a0f; color:#f0f0ee; }"
-                "QLabel { color:#f0f0ee; font-size:11px; }"
-                "QCheckBox { color:#f0f0ee; font-size:11px; spacing:6px; }"
-                "QCheckBox::indicator { width:13px; height:13px; border-radius:2px; }"
-                "QCheckBox::indicator:checked { background:#ff6b9d; border:1px solid #ff6b9d; }"
-                "QCheckBox::indicator:unchecked { background:#1a1a27; border:1px solid #44475a; }"
-                "QLineEdit { background:#12121f; color:#f8f8f2; border:1px solid #2a2d4a; border-radius:3px; padding:2px 6px; font-size:11px; }"
-                "QPushButton { background:#1a1a27; color:#f0f0ee; border:1px solid #2a2a3f; border-radius:3px; font-size:11px; padding:3px 14px; }"
-                "QPushButton:hover { background:#2a2a3f; border-color:#ff6b9d; color:#ff6b9d; }"
-                "QPushButton#execBtn { background:#ff6b9d22; border-color:#ff6b9d; color:#ff6b9d; }"
-                "QPushButton#execBtn:hover { background:#ff6b9d44; }"
-            );
-
             auto* dlg = new QDialog( this->window() );
             dlg->setWindowTitle( "Bulk Dispatch" );
             dlg->setMinimumWidth( 420 );
-            dlg->setStyleSheet( dlgStyle );
+            dlg->setStyleSheet( sessionBulkDialogStyle() );
 
             auto* layout = new QVBoxLayout( dlg );
             layout->setSpacing( 8 );
@@ -308,7 +354,7 @@ void MugenNamespace::UserInterface::Widgets::SessionTable::setupUi(QWidget *Form
 
         // ── Process List submenu ──────────────────────────────────────────
         auto* procMenu = menu->addMenu( "Process List" );
-        procMenu->setStyleSheet( menuStyle );
+        procMenu->setStyleSheet( sessionActionsMenuStyle() );
         bool anyLive = false;
         for ( auto& s : MugenX::Teamserver.Sessions ) {
             if ( s.Marked == "Dead" || s.Hidden ) continue;
@@ -325,7 +371,7 @@ void MugenNamespace::UserInterface::Widgets::SessionTable::setupUi(QWidget *Form
 
         // ── File Explorer submenu ─────────────────────────────────────────
         auto* fileMenu = menu->addMenu( "File Explorer" );
-        fileMenu->setStyleSheet( menuStyle );
+        fileMenu->setStyleSheet( sessionActionsMenuStyle() );
         anyLive = false;
         for ( auto& s : MugenX::Teamserver.Sessions ) {
             if ( s.Marked == "Dead" || s.Hidden ) continue;
@@ -424,7 +470,9 @@ void UserInterface::Widgets::SessionTable::ChangeSessionValue( QString DemonID, 
             auto cell = SessionTableWidget->item( i, key );
             if ( key == 9 ) {
                 cell->setText( value == "healthy" ? "● live" : "● dead" );
-                cell->setForeground( value == "healthy" ? QColor( 0x50, 0xfa, 0x7b ) : QColor( 0xff, 0x55, 0x55 ) );
+                cell->setForeground(
+                    value == "healthy" ? QColor( ColorText::Colors::Hex::Green )
+                                       : QColor( ColorText::Colors::Hex::Red ) );
             } else {
                 cell->setText( value );
             }
@@ -608,19 +656,21 @@ void MugenNamespace::UserInterface::Widgets::SessionTable::addVisibleRow( const 
     item_Health->setText( item.Health == "healthy" ? "● live" : "● dead" );
     item_Health->setTextAlignment( Qt::AlignCenter );
     item_Health->setFlags( item_Health->flags() ^ Qt::ItemIsEditable );
-    item_Health->setForeground( item.Health == "healthy" ? QColor( 0x50, 0xfa, 0x7b ) : QColor( 0xff, 0x55, 0x55 ) );
+    item_Health->setForeground(
+        item.Health == "healthy" ? QColor( ColorText::Colors::Hex::Green )
+                                 : QColor( ColorText::Colors::Hex::Red ) );
     SessionTableWidget->setItem( SessionTableWidget->rowCount()-1, 9, item_Health );
 
     auto item_Tags = new QTableWidgetItem( item.Tags );
     item_Tags->setTextAlignment( Qt::AlignCenter );
     item_Tags->setFlags( item_Tags->flags() ^ Qt::ItemIsEditable );
-    item_Tags->setForeground( QColor( 0x50, 0xfa, 0x7b ) );
+    item_Tags->setForeground( QColor( ColorText::Colors::Hex::Comment ) );
     SessionTableWidget->setItem( SessionTableWidget->rowCount()-1, 10, item_Tags );
 
     auto item_Alias = new QTableWidgetItem( item.Alias );
     item_Alias->setTextAlignment( Qt::AlignCenter );
     item_Alias->setFlags( item_Alias->flags() ^ Qt::ItemIsEditable );
-    item_Alias->setForeground( QColor( 0xff, 0x6b, 0x9d ) );
+    item_Alias->setForeground( QColor( ColorText::Colors::Hex::Pink ) );
     SessionTableWidget->setItem( SessionTableWidget->rowCount()-1, 11, item_Alias );
 
     if ( ! item.Color.isEmpty() ) {
@@ -695,6 +745,24 @@ void MugenNamespace::UserInterface::Widgets::SessionTable::SetSessionHidden( con
 // Query language: space-separated tokens, each "field:value" or plain text.
 // Fields: type, health, user, listener, ip, id, alias, tag, notes, os, proc, computer
 // All tokens must match (implicit AND).
+void MugenNamespace::UserInterface::Widgets::SessionTable::refreshThemeChrome()
+{
+    if ( FilterInput )
+        FilterInput->setStyleSheet( sessionFilterBarStyle() );
+    if ( ActionsButton )
+        ActionsButton->setStyleSheet( sessionActionsButtonStyle() );
+
+    if ( !SessionTableWidget )
+        return;
+
+    for ( int i = 0; i < SessionTableWidget->rowCount(); i++ ) {
+        if ( auto* tags = SessionTableWidget->item( i, 10 ) )
+            tags->setForeground( QColor( ColorText::Colors::Hex::Comment ) );
+        if ( auto* alias = SessionTableWidget->item( i, 11 ) )
+            alias->setForeground( QColor( ColorText::Colors::Hex::Pink ) );
+    }
+}
+
 void MugenNamespace::UserInterface::Widgets::SessionTable::applyFilter( const QString& query )
 {
     auto tokens = query.trimmed().split( ' ', Qt::SkipEmptyParts );

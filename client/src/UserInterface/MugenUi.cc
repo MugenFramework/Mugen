@@ -210,9 +210,11 @@ void MugenNamespace::UserInterface::MugenUi::setupUi(QMainWindow *Window)
 
     {
         auto lblConn = new QLabel(
-            "<span style='color:#50fa7b'>&#9679;</span>"
-            " <span style='color:#8888aa'>connected to</span>"
-            " <span style='color:#f0f0ee'>" + MugenX::Teamserver.Name + "</span>"
+            QString(
+                "<span style='color:%1'>&#9679;</span>"
+                " <span style='color:#8888aa'>connected to</span>"
+                " <span style='color:#f0f0ee'>%2</span>" )
+                .arg( Util::ColorText::Colors::Hex::Green, MugenX::Teamserver.Name )
         );
         lblConn->setContentsMargins( 8, 0, 0, 0 );
         statusbar->addPermanentWidget( lblConn, 1 );
@@ -418,7 +420,8 @@ void MugenNamespace::UserInterface::MugenUi::UpdateSessionsHealth()
                 // agent reached its killdate
                 session.Health = "killdate";
                 session.Marked = "Dead";
-                MugenX::Teamserver.TabSession->SessionTableWidget->SetHealthCell( session.Name, "● killdate", QColor( 0x66, 0x66, 0x77 ) );
+                MugenX::Teamserver.TabSession->SessionTableWidget->SetHealthCell(
+                    session.Name, "● killdate", QColor( Util::ColorText::Colors::Hex::Comment ) );
                 MarkSessionAs( session, QString( "Dead") );
                 continue;
             }
@@ -447,7 +450,8 @@ void MugenNamespace::UserInterface::MugenUi::UpdateSessionsHealth()
             if ( isOffHours ) {
                 // agent is offhours
                 session.Health = "offhours";
-                MugenX::Teamserver.TabSession->SessionTableWidget->SetHealthCell( session.Name, "● off-hours", QColor( 0xf1, 0xfa, 0x8c ) );
+                MugenX::Teamserver.TabSession->SessionTableWidget->SetHealthCell(
+                    session.Name, "● off-hours", QColor( Util::ColorText::Colors::Hex::Yellow ) );
                 continue;
             }
         }
@@ -462,7 +466,7 @@ void MugenNamespace::UserInterface::MugenUi::UpdateSessionsHealth()
             else
                 countdown = QString("● next %1s").arg( remaining );
             MugenX::Teamserver.TabSession->SessionTableWidget->SetHealthCell(
-                session.Name, countdown, QColor( 0x50, 0xfa, 0x7b ) );
+                session.Name, countdown, QColor( Util::ColorText::Colors::Hex::Green ) );
             continue;
         } else {
             session.Health = "unresponsive";
@@ -473,7 +477,7 @@ void MugenNamespace::UserInterface::MugenUi::UpdateSessionsHealth()
             else
                 lateText = QString("● late +%1s").arg( overdue );
             MugenX::Teamserver.TabSession->SessionTableWidget->SetHealthCell(
-                session.Name, lateText, QColor( 0xff, 0x55, 0x55 ) );
+                session.Name, lateText, QColor( Util::ColorText::Colors::Hex::Red ) );
             continue;
         }
     }
@@ -835,6 +839,7 @@ void MugenNamespace::UserInterface::MugenUi::applyTheme( const QString& theme )
 {
     if ( theme == "havoc" )
     {
+        Util::ColorText::SetDraculaDark();
         MugenWindow->setStyleSheet( FileRead( ":/stylesheets/Havoc" ) );
         menubar->setStyleSheet( FileRead( ":/stylesheets/menubar-havoc" ) );
         TeamserverTabWidget->setStyleSheet( FileRead( ":/stylesheets/teamserverTab-havoc" ) );
@@ -843,6 +848,7 @@ void MugenNamespace::UserInterface::MugenUi::applyTheme( const QString& theme )
     }
     else
     {
+        Util::ColorText::SetMugenTheme();
         MugenWindow->setStyleSheet( FileRead( ":/stylesheets/Mugen" ) );
         menubar->setStyleSheet( FileRead( ":/stylesheets/menubar" ) );
         TeamserverTabWidget->setStyleSheet( FileRead( ":/stylesheets/teamserverTab" ) );
@@ -852,6 +858,12 @@ void MugenNamespace::UserInterface::MugenUi::applyTheme( const QString& theme )
 
     QSettings settings( "Mugen", "Mugen" );
     settings.setValue( "theme", theme );
+
+    if ( MugenX::Teamserver.TabSession ) {
+        if ( MugenX::Teamserver.TabSession->SessionTableWidget )
+            MugenX::Teamserver.TabSession->SessionTableWidget->refreshThemeChrome();
+        UpdateSessionsHealth();
+    }
 }
 
 void MugenNamespace::UserInterface::MugenUi::onThemeMugen()
